@@ -2,12 +2,6 @@
   'use strict';
 
   const TARGET_DATE = new Date(2026, 11, 25, 0, 0, 0);
-  const STORAGE_KEYS = {
-    registered: 'arseny_registered',
-    answers: 'arseny_answers',
-    name: 'arseny_name'
-  };
-
   const INTRO_TEXTS = [
     { text: 'Ты здесь.', delay: 2200 },
     { text: 'Не случайно.', delay: 2400 },
@@ -53,15 +47,6 @@
   let lastHapticAt = 0;
 
   const tg = window.Telegram?.WebApp;
-
-  function safeStorageGet(key) {
-    try { return localStorage.getItem(key); } catch (_) { return null; }
-  }
-  function safeStorageSet(key, value) {
-    try { localStorage.setItem(key, value); } catch (_) { /* storage may be unavailable in private webviews */ }
-  }
-  function isRegistered() { return safeStorageGet(STORAGE_KEYS.registered) === '1'; }
-  function getSavedName() { return safeStorageGet(STORAGE_KEYS.name) || ''; }
 
   function haptic(type = 'light') {
     const now = Date.now();
@@ -180,9 +165,6 @@
     haptic('light');
     currentQuestion += 1;
     if (currentQuestion >= QUESTIONS.length) {
-      safeStorageSet(STORAGE_KEYS.registered, '1');
-      safeStorageSet(STORAGE_KEYS.answers, JSON.stringify(answers));
-      safeStorageSet(STORAGE_KEYS.name, answers.name || '');
       haptic('success');
       questionText.classList.remove('visible');
       nextButton.classList.remove('visible');
@@ -269,7 +251,7 @@
   }
   function startTimer() {
     showScreen('timer');
-    const name = getSavedName();
+    const name = answers.name || '';
     $('user-greeting').textContent = name ? `Привет, ${name}` : '';
     updateTimer();
     if (timerInterval !== null) clearInterval(timerInterval);
@@ -296,8 +278,9 @@
         document.documentElement.style.setProperty('--visual-height', `${window.visualViewport.height}px`);
       }, { passive: true });
     }
-    if (isRegistered()) startTimer();
-    else startIntro();
+    // Для тестирования каждый новый запуск начинает сценарий сначала.
+    // Ответы существуют только в памяти текущей сессии и не записываются в localStorage.
+    startIntro();
   }
 
   document.addEventListener('visibilitychange', () => {
