@@ -3,20 +3,19 @@
 
   const TARGET_DATE = new Date(2026, 11, 25, 0, 0, 0);
   const INTRO_TEXTS = [
-    { text: 'Ты здесь.', delay: 2200 },
-    { text: 'Не случайно.', delay: 2400 },
-    { text: '18 лет назад в этом мире\nпоявился человек,\nс которым человечеству\nдо сих пор приходится считаться.', delay: 4200 },
-    { text: 'Его зовут Арсений.', delay: 2800, grand: true },
-    { text: 'И сегодня мы собрались\nне просто так.', delay: 2800 },
-    { text: 'Чтобы зафиксировать факт:\nон всё ещё с нами.', delay: 3200 },
-    { text: 'И это… достижение.', delay: 2600, grand: true }
+    { text: 'ИВАН ВОЗДУХ\nпредставляет', delay: 2100, brand: true },
+    { text: 'Сегодня не обычный день рождения.', delay: 2500 },
+    { text: 'Сегодня мы отмечаем 18 лет человека,\nкоторый умудрился стать отдельным\nисторическим событием.', delay: 3600 },
+    { text: 'Его зовут Арсений.', delay: 2600, grand: true },
+    { text: 'Впереди — короткая история,\nнесколько важных вопросов\nи официальное признание заслуг.', delay: 3300 },
+    { text: 'Устраивайся поудобнее.\nНачинаем.', delay: 2600, grand: true }
   ];
 
   const QUESTIONS = [
-    { key: 'invitedBy', text: 'Кто вас пригласил?', placeholder: 'Имя или ник', hint: 'Например: Саша' },
-    { key: 'knowsArseniy', text: 'Вы знаете Арсения?', placeholder: 'Да / Нет / Сложно сказать', hint: 'Отвечайте честно. Или почти.' },
-    { key: 'name', text: 'Как вас зовут?', placeholder: 'Ваше имя', hint: 'Так мы будем к вам обращаться' },
-    { key: 'reason', text: 'Назовите одну причину,\nпочему вы должны находиться здесь?', placeholder: 'Ваша уважительная причина', hint: 'Можно шутить' }
+    { key: 'invitedBy', text: 'Так, начнём с главного.\nКто привёл тебя сюда?', placeholder: 'Имя, ник или позывной', hint: '' },
+    { key: 'knowsArseniy', text: 'Насколько хорошо ты знаешь Арсения?', placeholder: 'От «кто это?» до «к сожалению, да»', hint: '' },
+    { key: 'name', text: 'Как к тебе обращаться?', placeholder: 'Имя или легендарный псевдоним', hint: '' },
+    { key: 'reason', text: 'На каком основании ты здесь?', placeholder: 'Уважительная причина. Или убедительная.', hint: '' }
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -25,6 +24,7 @@
     story: $('screen-story'), timer: $('screen-timer')
   };
   const introText = $('intro-text');
+  const introBurst = $('intro-burst');
   const questionText = $('question-text');
   const answerInput = $('answer-input');
   const nextButton = $('auth-next-btn');
@@ -91,6 +91,8 @@
   function startIntro() {
     showScreen('intro');
     currentIntro = 0;
+    introBurst.classList.remove('burst');
+    introText.classList.remove('brand');
     showNextIntroText();
   }
 
@@ -102,9 +104,16 @@
       return;
     }
     const item = INTRO_TEXTS[currentIntro];
-    introText.classList.remove('visible', 'grand');
+    introText.classList.remove('visible', 'grand', 'brand');
     introTimer = setTimeout(() => {
+      if (currentIntro === 1) {
+        introBurst.classList.remove('burst');
+        void introBurst.offsetWidth;
+        introBurst.classList.add('burst');
+        haptic('success');
+      }
       introText.textContent = item.text;
+      introText.classList.toggle('brand', Boolean(item.brand));
       introText.classList.toggle('grand', Boolean(item.grand));
       requestAnimationFrame(() => introText.classList.add('visible'));
       introTimer = setTimeout(() => {
