@@ -556,3 +556,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .pass-screenshot { margin:20px auto 23px; max-width:300px; color:rgba(235,235,245,.42); font-size:.68rem; line-height:1.5; }
 .pass-back-btn { display:flex; margin:0 auto; opacity:1; transform:none; }
 @media(max-height:760px){.pass-screen{align-items:flex-start}.pass-card{padding:22px 20px}.pass-seal{margin:20px auto 12px}.pass-label{margin:13px 0 6px}}
+
+
+/* Keep explicit continuation actions visible on interlude screens. */
+.center-content > .glass-btn { opacity: 1; transform: none; }

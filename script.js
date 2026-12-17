@@ -1,9 +1,8 @@
 (() => {
   'use strict';
   const TARGET_DATE = new Date(2026, 11, 25, 0, 0, 0);
-  const STORAGE_PREFIX = 'arseny_bday_profile_v2';
   const NICKNAMES = [
-    'Держатель курток','Начальник видеокамеры','Заместитель рядного',
+    'Держатель курток','Начальник видеокамеры','Заместитель рядового',
     'Ответственный за пакеты','Смотритель пустых тарелок','Главный по розеткам',
     'Директор по случайным тостам','Хранитель чужих телефонов','Старший по открыванию окон',
     'Комиссар по потерянным носкам','Начальник отдела странных вопросов','Заместитель по танцам',
@@ -13,7 +12,7 @@
     { text: 'ИВАН ВОЗДУХ\nпредставляет', delay: 3000, brand: true },
     { text: 'Подготовка к 25 декабря\nофициально начинается.', delay: 3300 },
     { text: 'Впереди событие,\nк которому лучше подготовиться заранее.', delay: 3900 },
-    { text: 'Главный герой этой истории — Арсений.', delay: 3300, grand: true },
+    { text: 'Главный герой этой истории — Арсений.', delay: 3300, grand: true, strikeHero: true },
     { text: 'Сначала проверим ваши документы.\nПотом — осведомлённость.\nИ только после этого откроем хронику.', delay: 4300 },
     { text: 'Не торопитесь.\nДо главного дня ещё нужно дожить.', delay: 3400, grand: true }
   ];
@@ -39,30 +38,12 @@
   const introText=$('intro-text'), introBurst=$('intro-burst'), questionText=$('question-text'), answerInput=$('answer-input'), nextButton=$('auth-next-btn');
   const progressDots=[...document.querySelectorAll('#screen-auth .progress-dot')], storyWrapper=$('story-wrapper'), toTimerButton=$('to-timer-btn');
   const timerBackButton=$('timer-back-btn'), revealBlocks=[...document.querySelectorAll('.story-reveal-block')];
-  let currentIntro=0,currentQuestion=0,currentQuiz=0,selectedQuiz=-1,answers={},profile=null,introTimer=null,questionTimer=null,timerInterval=null,lastHapticAt=0,storyOpenIndex=0;
+  let currentIntro=0,currentQuestion=0,currentQuiz=0,selectedQuiz=-1,answers={},profile=null,introTimer=null,questionTimer=null,timerInterval=null,lastHapticAt=0,storyOpenIndex=0,rulesReturn='pass';
   const tg=window.Telegram?.WebApp;
-  function storageKey(){
-    const telegramId=tg?.initDataUnsafe?.user?.id;
-    return `${STORAGE_PREFIX}_${telegramId ? String(telegramId) : 'browser'}`;
-  }
-  function loadProfile(){try{return JSON.parse(localStorage.getItem(storageKey())||'null');}catch(_){return null;}}
-  function saveProfile(){try{localStorage.setItem(storageKey(),JSON.stringify(profile));}catch(_){/* storage may be unavailable in private mode */}}
   function createProfile(){
     const nickname=NICKNAMES[Math.floor(Math.random()*NICKNAMES.length)];
-    let number;
-    const usedNumbers = new Set();
-    try {
-      for (let i=0; i<localStorage.length; i++) {
-        const key=localStorage.key(i);
-        if(key && key.startsWith(STORAGE_PREFIX+'_')) {
-          const saved=JSON.parse(localStorage.getItem(key)||'null');
-          if(saved?.number) usedNumbers.add(String(saved.number));
-        }
-      }
-    } catch(_) {}
-    do { number=String(Math.floor(1000000+Math.random()*9000000)); } while(usedNumbers.has(number));
+    const number=String(Math.floor(1000000+Math.random()*9000000));
     profile={name:answers.name?.trim()||'Гость',nickname,number,answers,createdAt:Date.now()};
-    saveProfile();
   }
   function haptic(type='light'){
     const now=Date.now();if(now-lastHapticAt<55)return;lastHapticAt=now;
@@ -84,7 +65,7 @@
     clearTimer(introTimer);
     if(currentIntro>=INTRO_TEXTS.length){introText.classList.remove('visible');introTimer=setTimeout(startAuth,1250);return;}
     const item=INTRO_TEXTS[currentIntro];introText.classList.remove('visible','grand','brand');
-    introTimer=setTimeout(()=>{if(currentIntro===1){launchStarBurst();haptic('success');}introText.textContent=item.text;introText.classList.toggle('brand',!!item.brand);introText.classList.toggle('grand',!!item.grand);requestAnimationFrame(()=>introText.classList.add('visible'));introTimer=setTimeout(()=>{introText.classList.remove('visible');introTimer=setTimeout(()=>{currentIntro++;showNextIntroText();},1050);},item.delay);},650);
+    introTimer=setTimeout(()=>{if(currentIntro===1){launchStarBurst();haptic('success');}introText.innerHTML=item.strikeHero?'Главный <del>Герой</del> Гей этой истории — Арсений.':item.text;introText.classList.toggle('brand',!!item.brand);introText.classList.toggle('grand',!!item.grand);requestAnimationFrame(()=>introText.classList.add('visible'));introTimer=setTimeout(()=>{introText.classList.remove('visible');introTimer=setTimeout(()=>{currentIntro++;showNextIntroText();},1050);},item.delay);},650);
   }
   function startAuth(){showScreen('auth');currentQuestion=0;answers={};answerInput.value='';showQuestion();}
   function showQuestion(){
@@ -118,13 +99,17 @@
     else{createProfile();showScreen('storyIntro');}
   });
   $('open-story-btn').addEventListener('click',()=>{haptic('light');startStory();});
-  $('rules-open-btn').addEventListener('click',()=>{haptic('light');showScreen('rules');});
-  $('rules-continue-btn').addEventListener('click',()=>{haptic('success');renderPass();showScreen('pass');});
-  $('timer-rules-btn').addEventListener('click',()=>{haptic('light');showScreen('rules');});
+  $('rules-open-btn').addEventListener('click',()=>{haptic('light');rulesReturn='continue';showScreen('rules');});
+  $('rules-continue-btn').addEventListener('click',()=>{
+    haptic('success');
+    if(rulesReturn==='timer'){startTimer();return;}
+    if(rulesReturn==='story'){renderPass();showScreen('pass');return;}
+    showScreen('continue');
+  });
+  $('timer-rules-btn').addEventListener('click',()=>{haptic('light');rulesReturn='timer';showScreen('rules');});
   $('timer-pass-btn').addEventListener('click',()=>{haptic('light');renderPass();showScreen('pass');});
   $('pass-back-btn').addEventListener('click',()=>{haptic('light');startTimer();});
   function renderPass(){
-    if(!profile){profile=loadProfile();}
     if(!profile){profile={name:'Гость',nickname:'Допущен условно',number:'0000000'};}
     $('pass-name').textContent=profile.name||'Гость';
     $('pass-nickname').textContent=profile.nickname||'Допущен условно';
@@ -141,7 +126,7 @@
     if(storyOpenIndex<revealBlocks.length){const block=revealBlocks[storyOpenIndex];block.classList.add('revealed');requestAnimationFrame(()=>requestAnimationFrame(()=>block.classList.add('open')));setTimeout(()=>block.scrollIntoView({behavior:'smooth',block:'center'}),700);}
     if(storyOpenIndex>=revealBlocks.length){$('story-reveal-btn').style.display='none';toTimerButton.classList.add('visible');setTimeout(()=>toTimerButton.scrollIntoView({behavior:'smooth',block:'center'}),500);}
   });
-  toTimerButton.addEventListener('click',()=>{haptic('light');startTimer();});
+  toTimerButton.addEventListener('click',()=>{haptic('light');rulesReturn='story';showScreen('rules');});
   timerBackButton.addEventListener('click',()=>{haptic('light');showScreen('story');toTimerButton.classList.add('visible');});
   function updateTimer(){
     let diff=Math.max(0,TARGET_DATE.getTime()-Date.now());
@@ -153,7 +138,7 @@
   }
   function handleTelegramBack(){
     if(screens.pass.classList.contains('active'))startTimer();
-    else if(screens.rules.classList.contains('active')){if(profile)startTimer();else showScreen('continue');}
+    else if(screens.rules.classList.contains('active')){if(rulesReturn==='timer')startTimer();else if(rulesReturn==='story')showScreen('story');else showScreen('continue');}
     else if(screens.timer.classList.contains('active'))showScreen('story');
     else if(screens.story.classList.contains('active'))showScreen('storyIntro');
     else if(screens.storyIntro.classList.contains('active'))showScreen('quiz');
@@ -168,9 +153,7 @@
   function init(){
     initTelegram();
     if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>document.documentElement.style.setProperty('--visual-height',`${window.visualViewport.height}px`),{passive:true});
-    profile=loadProfile();
-    if(profile){renderPass();startTimer();}
-    else startIntro();
+    startIntro();
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&timerInterval!==null){clearInterval(timerInterval);timerInterval=null;}else if(!document.hidden&&screens.timer.classList.contains('active')&&timerInterval===null){updateTimer();timerInterval=setInterval(updateTimer,1000);}});
   init();
