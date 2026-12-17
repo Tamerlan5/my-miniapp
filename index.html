@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Арсений • 18</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Animated stars background -->
+  <div class="stars" id="stars"></div>
+  <div class="stars stars-2" id="stars2"></div>
+  <div class="glow"></div>
+
+  <!-- Screens -->
+  <div id="app">
+
+    <!-- 1. Intro texts -->
+    <section id="screen-intro" class="screen active">
+      <div class="intro-text" id="intro-text"></div>
+    </section>
+
+    <!-- 2. Auth form -->
+    <section id="screen-auth" class="screen">
+      <div class="auth-container">
+        <div class="auth-progress">
+          <div class="progress-dot active" data-step="0"></div>
+          <div class="progress-dot" data-step="1"></div>
+          <div class="progress-dot" data-step="2"></div>
+          <div class="progress-dot" data-step="3"></div>
+        </div>
+
+        <div class="question-wrapper">
+          <div class="question" id="question-text"></div>
+          <input type="text" id="answer-input" class="glass-input" autocomplete="off" spellcheck="false">
+          <div class="input-hint" id="input-hint"></div>
+        </div>
+
+        <button class="glass-btn" id="auth-next-btn" disabled>
+          <span>Далее</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. Continue (placeholder for interactive) -->
+    <section id="screen-continue" class="screen">
+      <div class="center-content">
+        <p class="soft-text">Всё готово.</p>
+        <button class="glass-btn large" id="to-story-btn">
+          <span>Продолжить</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. Story -->
+    <section id="screen-story" class="screen">
+      <div class="story-wrapper" id="story-wrapper">
+        <div class="story-content" id="story-content">
+          <p>18 лет назад родился Арсений. С тех пор многое изменилось, но не всё в лучшую сторону.</p>
+          <p>В возрасте 3 лет Арсений впервые проявил лидерские качества, отказавшись спать в тихий час. За это ему было присвоено звание «Почётный нарушитель режима».</p>
+          <p>К 7 годам он уже имел богатый опыт общения со взрослыми, преимущественно в формате «Арсений, блядь, ну сколько можно?».</p>
+          <p>В 10 лет состоялось его первое крупное карьерное назначение — заместитель директора по сомнительным решениям. Правда, спустя неделю его попросили больше не принимать решений.</p>
+          <p>В 14 лет Арсений получил международное признание после того, как стал почётным гражданином улицы, на которой его все знают, но никто не здоровается.</p>
+          <p>К 16 годам он достиг вершины профессионального развития, получив звание «Печально известный деятель без определённого рода деятельности».</p>
+          <p>Сегодня, в свои 18 лет, Арсений официально считается:</p>
+          <ul class="titles">
+            <li>Магистром высшего непонимания</li>
+            <li>Заслуженным специалистом по проёбам</li>
+            <li>Почётным членом общества сомнительных личностей</li>
+            <li>Действующим чемпионом по созданию неловких ситуаций</li>
+            <li>Кавалером ордена «Ну ты и кадр»</li>
+          </ul>
+          <p>Впереди у Арсения большие перспективы. По предварительным прогнозам, он может стать первым человеком, который за 18 лет получил столько званий и ни одного полезного навыка.</p>
+          
+          <div class="quote">
+            <p>18 лет — это не возраст. Это срок, который человечество каким-то образом выдержало вместе с Арсением.</p>
+            <cite>— Ivan Воздух</cite>
+          </div>
+
+          <button class="glass-btn large" id="to-timer-btn">
+            <span>Дальше</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Timer -->
+    <section id="screen-timer" class="screen">
+      <div class="timer-container">
+        <p class="timer-label">До важной даты осталось</p>
+        <div class="timer" id="timer">
+          <div class="time-block">
+            <span class="time-value" id="days">00</span>
+            <span class="time-unit">дней</span>
+          </div>
+          <div class="time-separator">:</div>
+          <div class="time-block">
+            <span class="time-value" id="hours">00</span>
+            <span class="time-unit">часов</span>
+          </div>
+          <div class="time-separator">:</div>
+          <div class="time-block">
+            <span class="time-value" id="minutes">00</span>
+            <span class="time-unit">минут</span>
+          </div>
+          <div class="time-separator">:</div>
+          <div class="time-block">
+            <span class="time-value" id="seconds">00</span>
+            <span class="time-unit">секунд</span>
+          </div>
+        </div>
+        <p class="timer-date">25 декабря 2026 · 00:00</p>
+        <p class="user-greeting" id="user-greeting"></p>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
