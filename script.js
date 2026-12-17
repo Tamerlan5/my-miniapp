@@ -1,309 +1,314 @@
-// ===== Config =====
-const TARGET_DATE = new Date('2026-12-25T00:00:00');
+(() => {
+  'use strict';
 
-const INTRO_TEXTS = [
-  { text: 'Ты здесь.', delay: 2200 },
-  { text: 'Не случайно.', delay: 2400 },
-  { text: '18 лет назад в этом мире\nпоявился человек,\nс которым человечеству\nдо сих пор приходится считаться.', delay: 4200 },
-  { text: 'Его зовут Арсений.', delay: 2800, grand: true },
-  { text: 'И сегодня мы собрались\nне просто так.', delay: 2800 },
-  { text: 'Чтобы зафиксировать факт:\nон всё ещё с нами.', delay: 3200 },
-  { text: 'И это… достижение.', delay: 2600, grand: true }
-];
+  const TARGET_DATE = new Date(2026, 11, 25, 0, 0, 0);
+  const STORAGE_KEYS = {
+    registered: 'arseny_registered',
+    answers: 'arseny_answers',
+    name: 'arseny_name'
+  };
 
-const QUESTIONS = [
-  {
-    text: 'Кто вас пригласил?',
-    placeholder: 'Имя или ник',
-    hint: ''
-  },
-  {
-    text: 'Вы знаете Арсения?',
-    placeholder: 'Да / Нет / Сложно сказать',
-    hint: ''
-  },
-  {
-    text: 'Как вас зовут?',
-    placeholder: 'Ваше имя',
-    hint: ''
-  },
-  {
-    text: 'Назовите одну причину,\nпочему вы должны находиться здесь?',
-    placeholder: 'Любая причина',
-    hint: 'Можно шутить'
+  const INTRO_TEXTS = [
+    { text: 'Ты здесь.', delay: 2200 },
+    { text: 'Не случайно.', delay: 2400 },
+    { text: '18 лет назад в этом мире\nпоявился человек,\nс которым человечеству\nдо сих пор приходится считаться.', delay: 4200 },
+    { text: 'Его зовут Арсений.', delay: 2800, grand: true },
+    { text: 'И сегодня мы собрались\nне просто так.', delay: 2800 },
+    { text: 'Чтобы зафиксировать факт:\nон всё ещё с нами.', delay: 3200 },
+    { text: 'И это… достижение.', delay: 2600, grand: true }
+  ];
+
+  const QUESTIONS = [
+    { key: 'invitedBy', text: 'Кто вас пригласил?', placeholder: 'Имя или ник', hint: 'Например: Саша' },
+    { key: 'knowsArseniy', text: 'Вы знаете Арсения?', placeholder: 'Да / Нет / Сложно сказать', hint: 'Отвечайте честно. Или почти.' },
+    { key: 'name', text: 'Как вас зовут?', placeholder: 'Ваше имя', hint: 'Так мы будем к вам обращаться' },
+    { key: 'reason', text: 'Назовите одну причину,\nпочему вы должны находиться здесь?', placeholder: 'Ваша уважительная причина', hint: 'Можно шутить' }
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const screens = {
+    intro: $('screen-intro'), auth: $('screen-auth'), continue: $('screen-continue'),
+    story: $('screen-story'), timer: $('screen-timer')
+  };
+  const introText = $('intro-text');
+  const questionText = $('question-text');
+  const answerInput = $('answer-input');
+  const nextButton = $('auth-next-btn');
+  const inputHint = $('input-hint');
+  const charCount = $('char-count');
+  const progressDots = [...document.querySelectorAll('.progress-dot')];
+  const storyWrapper = $('story-wrapper');
+  const toStoryButton = $('to-story-btn');
+  const toTimerButton = $('to-timer-btn');
+
+  let currentIntro = 0;
+  let currentQuestion = 0;
+  let answers = {};
+  let introTimer = null;
+  let questionTimer = null;
+  let timerInterval = null;
+  let storyFrame = null;
+  let storyStartTimeout = null;
+  let autoScroll = false;
+  let lastHapticAt = 0;
+
+  const tg = window.Telegram?.WebApp;
+
+  function safeStorageGet(key) {
+    try { return localStorage.getItem(key); } catch (_) { return null; }
   }
-];
+  function safeStorageSet(key, value) {
+    try { localStorage.setItem(key, value); } catch (_) { /* storage may be unavailable in private webviews */ }
+  }
+  function isRegistered() { return safeStorageGet(STORAGE_KEYS.registered) === '1'; }
+  function getSavedName() { return safeStorageGet(STORAGE_KEYS.name) || ''; }
 
-// ===== State =====
-let currentIntro = 0;
-let currentQuestion = 0;
-const answers = {};
-
-// ===== DOM =====
-const screens = {
-  intro: document.getElementById('screen-intro'),
-  auth: document.getElementById('screen-auth'),
-  continue: document.getElementById('screen-continue'),
-  story: document.getElementById('screen-story'),
-  timer: document.getElementById('screen-timer')
-};
-
-const introTextEl = document.getElementById('intro-text');
-const questionTextEl = document.getElementById('question-text');
-const answerInput = document.getElementById('answer-input');
-const authNextBtn = document.getElementById('auth-next-btn');
-const inputHint = document.getElementById('input-hint');
-const progressDots = document.querySelectorAll('.progress-dot');
-const toStoryBtn = document.getElementById('to-story-btn');
-const toTimerBtn = document.getElementById('to-timer-btn');
-const storyWrapper = document.getElementById('story-wrapper');
-const userGreeting = document.getElementById('user-greeting');
-
-// ===== Helpers =====
-function showScreen(name) {
-  Object.values(screens).forEach(s => s.classList.remove('active'));
-  screens[name].classList.add('active');
-}
-
-function isRegistered() {
-  return !!localStorage.getItem('arseny_registered');
-}
-
-function saveRegistration() {
-  localStorage.setItem('arseny_registered', '1');
-  localStorage.setItem('arseny_answers', JSON.stringify(answers));
-  localStorage.setItem('arseny_name', answers.name || '');
-}
-
-function getSavedName() {
-  return localStorage.getItem('arseny_name') || '';
-}
-
-// ===== Intro Sequence =====
-function startIntro() {
-  showScreen('intro');
-  currentIntro = 0;
-  showNextIntroText();
-}
-
-function showNextIntroText() {
-  if (currentIntro >= INTRO_TEXTS.length) {
-    // After last text — go to auth
-    setTimeout(() => {
-      introTextEl.classList.remove('visible');
-      setTimeout(startAuth, 700);
-    }, 900);
-    return;
+  function haptic(type = 'light') {
+    const now = Date.now();
+    if (now - lastHapticAt < 45) return;
+    lastHapticAt = now;
+    try {
+      if (tg?.HapticFeedback) {
+        if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+        else if (type === 'error') tg.HapticFeedback.notificationOccurred('error');
+        else tg.HapticFeedback.impactOccurred(type);
+      } else if (navigator.vibrate) {
+        navigator.vibrate(type === 'success' ? [12, 35, 18] : type === 'error' ? [25, 35, 25] : 8);
+      }
+    } catch (_) { /* haptics are optional and device-dependent */ }
   }
 
-  const item = INTRO_TEXTS[currentIntro];
-  introTextEl.classList.remove('visible', 'grand');
-  
-  setTimeout(() => {
-    introTextEl.textContent = item.text;
-    if (item.grand) introTextEl.classList.add('grand');
-    
-    // force reflow
-    void introTextEl.offsetWidth;
-    introTextEl.classList.add('visible');
-
-    setTimeout(() => {
-      introTextEl.classList.remove('visible');
-      setTimeout(() => {
-        currentIntro++;
-        showNextIntroText();
-      }, 700);
-    }, item.delay);
-  }, 400);
-}
-
-// ===== Auth =====
-function startAuth() {
-  showScreen('auth');
-  currentQuestion = 0;
-  answerInput.value = '';
-  showQuestion();
-}
-
-function showQuestion() {
-  const q = QUESTIONS[currentQuestion];
-  
-  questionTextEl.classList.remove('visible');
-  authNextBtn.classList.remove('visible');
-  authNextBtn.disabled = true;
-
-  setTimeout(() => {
-    questionTextEl.textContent = q.text;
-    answerInput.placeholder = q.placeholder;
-    inputHint.textContent = q.hint || '';
-    answerInput.value = '';
-    
-    // Update progress
-    progressDots.forEach((dot, i) => {
-      dot.classList.remove('active', 'done');
-      if (i < currentQuestion) dot.classList.add('done');
-      if (i === currentQuestion) dot.classList.add('active');
+  function clearTimer(id) {
+    if (id !== null) window.clearTimeout(id);
+  }
+  function stopStoryMotion() {
+    autoScroll = false;
+    if (storyFrame !== null) cancelAnimationFrame(storyFrame);
+    storyFrame = null;
+    clearTimer(storyStartTimeout);
+    storyStartTimeout = null;
+  }
+  function showScreen(name) {
+    stopStoryMotion();
+    Object.entries(screens).forEach(([key, screen]) => {
+      screen.classList.toggle('active', key === name);
+      screen.setAttribute('aria-hidden', key === name ? 'false' : 'true');
     });
-
-    void questionTextEl.offsetWidth;
-    questionTextEl.classList.add('visible');
-    
-    setTimeout(() => {
-      authNextBtn.classList.add('visible');
-      answerInput.focus();
-    }, 300);
-  }, 250);
-}
-
-answerInput.addEventListener('input', () => {
-  authNextBtn.disabled = answerInput.value.trim().length === 0;
-});
-
-answerInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !authNextBtn.disabled) {
-    authNextBtn.click();
-  }
-});
-
-authNextBtn.addEventListener('click', () => {
-  const value = answerInput.value.trim();
-  if (!value) return;
-
-  // Save answer
-  if (currentQuestion === 0) answers.invitedBy = value;
-  if (currentQuestion === 1) answers.knowsArseniy = value;
-  if (currentQuestion === 2) answers.name = value;
-  if (currentQuestion === 3) answers.reason = value;
-
-  currentQuestion++;
-
-  if (currentQuestion >= QUESTIONS.length) {
-    // Done with auth
-    saveRegistration();
-    questionTextEl.classList.remove('visible');
-    authNextBtn.classList.remove('visible');
-    setTimeout(startContinue, 600);
-  } else {
-    showQuestion();
-  }
-});
-
-// ===== Continue (placeholder) =====
-function startContinue() {
-  showScreen('continue');
-  const softText = document.querySelector('.soft-text');
-  softText.classList.remove('visible');
-  toStoryBtn.classList.remove('visible');
-
-  setTimeout(() => {
-    softText.classList.add('visible');
-    setTimeout(() => {
-      toStoryBtn.classList.add('visible');
-    }, 400);
-  }, 200);
-}
-
-toStoryBtn.addEventListener('click', () => {
-  startStory();
-});
-
-// ===== Story =====
-function startStory() {
-  showScreen('story');
-  storyWrapper.scrollTop = 0;
-  toTimerBtn.classList.remove('visible');
-
-  // Auto-scroll slowly
-  let autoScroll = true;
-  const scrollSpeed = 0.35; // px per frame roughly
-
-  function animateScroll() {
-    if (!autoScroll || !screens.story.classList.contains('active')) return;
-    
-    const maxScroll = storyWrapper.scrollHeight - storyWrapper.clientHeight;
-    if (storyWrapper.scrollTop < maxScroll - 2) {
-      storyWrapper.scrollTop += scrollSpeed;
-      requestAnimationFrame(animateScroll);
-    } else {
-      // Reached bottom
-      toTimerBtn.classList.add('visible');
+    if (name !== 'timer' && timerInterval !== null) {
+      clearInterval(timerInterval);
+      timerInterval = null;
     }
   }
 
-  // Start auto-scroll after short delay
-  setTimeout(() => {
-    requestAnimationFrame(animateScroll);
-  }, 1200);
-
-  // If user scrolls manually — stop auto
-  let userScrolling = false;
-  storyWrapper.addEventListener('wheel', () => {
-    autoScroll = false;
-    toTimerBtn.classList.add('visible');
-  }, { passive: true });
-
-  storyWrapper.addEventListener('touchstart', () => {
-    autoScroll = false;
-    toTimerBtn.classList.add('visible');
-  }, { passive: true });
-}
-
-toTimerBtn.addEventListener('click', () => {
-  startTimer();
-});
-
-// ===== Timer =====
-function startTimer() {
-  showScreen('timer');
-  
-  const name = getSavedName();
-  if (name) {
-    userGreeting.textContent = `Привет, ${name}`;
+  function startIntro() {
+    showScreen('intro');
+    currentIntro = 0;
+    showNextIntroText();
   }
 
-  updateTimer();
-  setInterval(updateTimer, 1000);
-}
-
-function updateTimer() {
-  const now = new Date();
-  let diff = TARGET_DATE - now;
-
-  if (diff < 0) {
-    document.getElementById('days').textContent = '00';
-    document.getElementById('hours').textContent = '00';
-    document.getElementById('minutes').textContent = '00';
-    document.getElementById('seconds').textContent = '00';
-    return;
+  function showNextIntroText() {
+    clearTimer(introTimer);
+    if (currentIntro >= INTRO_TEXTS.length) {
+      introText.classList.remove('visible');
+      introTimer = setTimeout(startAuth, 850);
+      return;
+    }
+    const item = INTRO_TEXTS[currentIntro];
+    introText.classList.remove('visible', 'grand');
+    introTimer = setTimeout(() => {
+      introText.textContent = item.text;
+      introText.classList.toggle('grand', Boolean(item.grand));
+      requestAnimationFrame(() => introText.classList.add('visible'));
+      introTimer = setTimeout(() => {
+        introText.classList.remove('visible');
+        introTimer = setTimeout(() => {
+          currentIntro += 1;
+          showNextIntroText();
+        }, 720);
+      }, item.delay);
+    }, 420);
   }
 
-  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-  diff -= days * 1000 * 60 * 60 * 24;
-  const hours = Math.floor(diff / (1000 * 60 * 60));
-  diff -= hours * 1000 * 60 * 60;
-  const minutes = Math.floor(diff / (1000 * 60));
-  diff -= minutes * 1000 * 60;
-  const seconds = Math.floor(diff / 1000);
+  function startAuth() {
+    clearTimer(questionTimer);
+    showScreen('auth');
+    currentQuestion = 0;
+    answers = {};
+    answerInput.value = '';
+    updateCharCount();
+    showQuestion();
+  }
 
-  document.getElementById('days').textContent = String(days).padStart(2, '0');
-  document.getElementById('hours').textContent = String(hours).padStart(2, '0');
-  document.getElementById('minutes').textContent = String(minutes).padStart(2, '0');
-  document.getElementById('seconds').textContent = String(seconds).padStart(2, '0');
-}
+  function showQuestion() {
+    clearTimer(questionTimer);
+    const question = QUESTIONS[currentQuestion];
+    questionText.classList.remove('visible');
+    nextButton.classList.remove('visible');
+    nextButton.disabled = true;
+    answerInput.disabled = true;
 
-// ===== Init =====
-function init() {
-  if (isRegistered()) {
+    questionTimer = setTimeout(() => {
+      questionText.textContent = question.text;
+      answerInput.placeholder = question.placeholder;
+      answerInput.value = '';
+      answerInput.disabled = false;
+      inputHint.textContent = question.hint || '';
+      updateCharCount();
+      progressDots.forEach((dot, index) => {
+        dot.classList.toggle('done', index < currentQuestion);
+        dot.classList.toggle('active', index === currentQuestion);
+      });
+      requestAnimationFrame(() => questionText.classList.add('visible'));
+      questionTimer = setTimeout(() => {
+        nextButton.classList.add('visible');
+        // Не открываем клавиатуру автоматически: на телефоне это перекрывает экран.
+      }, 260);
+    }, 220);
+  }
+
+  function updateCharCount() {
+    charCount.textContent = `${answerInput.value.length} / 180`;
+  }
+  function submitAnswer() {
+    const value = answerInput.value.trim();
+    if (!value || nextButton.disabled) {
+      haptic('error');
+      answerInput.focus({ preventScroll: true });
+      return;
+    }
+    answers[QUESTIONS[currentQuestion].key] = value;
+    haptic('light');
+    currentQuestion += 1;
+    if (currentQuestion >= QUESTIONS.length) {
+      safeStorageSet(STORAGE_KEYS.registered, '1');
+      safeStorageSet(STORAGE_KEYS.answers, JSON.stringify(answers));
+      safeStorageSet(STORAGE_KEYS.name, answers.name || '');
+      haptic('success');
+      questionText.classList.remove('visible');
+      nextButton.classList.remove('visible');
+      setTimeout(startContinue, 520);
+    } else {
+      showQuestion();
+    }
+  }
+
+  answerInput.addEventListener('input', () => {
+    nextButton.disabled = answerInput.value.trim().length === 0;
+    updateCharCount();
+  });
+  answerInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (!nextButton.disabled) submitAnswer();
+    }
+  });
+  nextButton.addEventListener('click', submitAnswer);
+
+  function startContinue() {
+    showScreen('continue');
+    const softText = document.querySelector('.soft-text');
+    softText.classList.remove('visible');
+    toStoryButton.classList.remove('visible');
+    setTimeout(() => {
+      softText.classList.add('visible');
+      setTimeout(() => toStoryButton.classList.add('visible'), 420);
+    }, 180);
+  }
+  toStoryButton.addEventListener('click', () => {
+    haptic('light');
+    startStory();
+  });
+
+  function onManualStoryScroll() {
+    if (!autoScroll) return;
+    stopStoryMotion();
+    toTimerButton.classList.add('visible');
+    haptic('light');
+  }
+  storyWrapper.addEventListener('wheel', onManualStoryScroll, { passive: true });
+  storyWrapper.addEventListener('touchstart', onManualStoryScroll, { passive: true });
+  storyWrapper.addEventListener('pointerdown', onManualStoryScroll, { passive: true });
+
+  function startStory() {
+    showScreen('story');
+    storyWrapper.scrollTop = 0;
+    toTimerButton.classList.remove('visible');
+    autoScroll = true;
+    let previousTime = 0;
+    const speed = 17; // px/sec, плавно и одинаково на разных частотах экрана
+    function animate(time) {
+      if (!autoScroll || !screens.story.classList.contains('active')) return;
+      if (previousTime) storyWrapper.scrollTop += Math.min((time - previousTime) / 1000, 0.05) * speed;
+      previousTime = time;
+      const maxScroll = storyWrapper.scrollHeight - storyWrapper.clientHeight;
+      if (storyWrapper.scrollTop >= maxScroll - 3) {
+        stopStoryMotion();
+        toTimerButton.classList.add('visible');
+        return;
+      }
+      storyFrame = requestAnimationFrame(animate);
+    }
+    storyStartTimeout = setTimeout(() => { storyFrame = requestAnimationFrame(animate); }, 900);
+  }
+
+  toTimerButton.addEventListener('click', () => {
+    haptic('light');
     startTimer();
-  } else {
-    startIntro();
+  });
+
+  function updateTimer() {
+    let diff = Math.max(0, TARGET_DATE.getTime() - Date.now());
+    const units = [
+      ['days', 86400000], ['hours', 3600000], ['minutes', 60000], ['seconds', 1000]
+    ];
+    units.forEach(([id, size]) => {
+      const value = Math.floor(diff / size);
+      $(id).textContent = String(value).padStart(2, '0');
+      diff %= size;
+    });
   }
-}
+  function startTimer() {
+    showScreen('timer');
+    const name = getSavedName();
+    $('user-greeting').textContent = name ? `Привет, ${name}` : '';
+    updateTimer();
+    if (timerInterval !== null) clearInterval(timerInterval);
+    timerInterval = setInterval(updateTimer, 1000);
+  }
 
-// Generate more stars dynamically for depth
-function generateStars() {
-  const container = document.getElementById('stars');
-  // Already handled by CSS, but we can enhance later if needed
-}
+  function initTelegram() {
+    if (!tg) return;
+    try {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor?.('#030305');
+      tg.setBackgroundColor?.('#030305');
+      tg.disableVerticalSwipes?.();
+      if (tg.isVersionAtLeast?.('6.1')) tg.enableClosingConfirmation?.();
+    } catch (_) { /* gracefully fall back to browser mode */ }
+  }
 
-init();
+  function init() {
+    initTelegram();
+    // Telegram can restore a webview with the keyboard visible; keep layout stable.
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', () => {
+        document.documentElement.style.setProperty('--visual-height', `${window.visualViewport.height}px`);
+      }, { passive: true });
+    }
+    if (isRegistered()) startTimer();
+    else startIntro();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && timerInterval !== null) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    } else if (!document.hidden && screens.timer.classList.contains('active') && timerInterval === null) {
+      updateTimer();
+      timerInterval = setInterval(updateTimer, 1000);
+    }
+  });
+
+  init();
+})();

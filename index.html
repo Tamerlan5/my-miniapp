@@ -2,63 +2,70 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#030305">
+  <meta name="color-scheme" content="dark">
   <title>Арсений • 18</title>
-  <link rel="stylesheet" href="styles.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
-  <!-- Animated stars background -->
-  <div class="stars" id="stars"></div>
-  <div class="stars stars-2" id="stars2"></div>
-  <div class="glow"></div>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+  <div class="stars" aria-hidden="true"></div>
+  <div class="stars stars-soft" aria-hidden="true"></div>
 
-  <!-- Screens -->
-  <div id="app">
-
-    <!-- 1. Intro texts -->
+  <main id="app">
     <section id="screen-intro" class="screen active">
-      <div class="intro-text" id="intro-text"></div>
+      <div class="intro-text text-glow" id="intro-text" aria-live="polite"></div>
     </section>
 
-    <!-- 2. Auth form -->
     <section id="screen-auth" class="screen">
       <div class="auth-container">
-        <div class="auth-progress">
-          <div class="progress-dot active" data-step="0"></div>
-          <div class="progress-dot" data-step="1"></div>
-          <div class="progress-dot" data-step="2"></div>
-          <div class="progress-dot" data-step="3"></div>
+        <div class="auth-topline">
+          <span class="eyebrow">НЕБОЛЬШАЯ ФОРМАЛЬНОСТЬ</span>
+          <div class="auth-progress" aria-label="Прогресс анкеты">
+            <span class="progress-dot active"></span><span class="progress-dot"></span>
+            <span class="progress-dot"></span><span class="progress-dot"></span>
+          </div>
         </div>
-
         <div class="question-wrapper">
-          <div class="question" id="question-text"></div>
-          <input type="text" id="answer-input" class="glass-input" autocomplete="off" spellcheck="false">
-          <div class="input-hint" id="input-hint"></div>
+          <div class="question text-glow" id="question-text"></div>
+          <label class="input-shell" for="answer-input">
+            <input
+              type="text" id="answer-input" class="glass-input"
+              placeholder="Введите ответ…" autocomplete="off" autocorrect="on"
+              autocapitalize="sentences" spellcheck="true" enterkeyhint="done"
+              maxlength="180" aria-label="Ваш ответ">
+            <span class="input-focus-line" aria-hidden="true"></span>
+          </label>
+          <div class="input-meta">
+            <span class="input-hint" id="input-hint" aria-live="polite"></span>
+            <span class="char-count" id="char-count">0 / 180</span>
+          </div>
         </div>
-
-        <button class="glass-btn" id="auth-next-btn" disabled>
-          <span>Далее</span>
+        <button class="glass-btn primary-btn" id="auth-next-btn" disabled>
+          <span>Далее</span><span class="btn-arrow" aria-hidden="true">↗</span>
         </button>
       </div>
     </section>
 
-    <!-- 3. Continue (placeholder for interactive) -->
     <section id="screen-continue" class="screen">
       <div class="center-content">
+        <span class="eyebrow">ГОТОВО</span>
         <p class="soft-text">Всё готово.</p>
-        <button class="glass-btn large" id="to-story-btn">
-          <span>Продолжить</span>
-        </button>
+        <button class="glass-btn large" id="to-story-btn"><span>Продолжить</span><span class="btn-arrow">↗</span></button>
       </div>
     </section>
 
-    <!-- 4. Story -->
-    <section id="screen-story" class="screen">
+    <section id="screen-story" class="screen story-screen">
       <div class="story-wrapper" id="story-wrapper">
         <div class="story-content" id="story-content">
+          <div class="story-kicker">ДОКУМЕНТАЛЬНАЯ ХРОНИКА</div>
+          <h1 class="story-heading text-glow">Арсений.<br><em>18 лет.</em></h1>
           <p>18 лет назад родился Арсений. С тех пор многое изменилось, но не всё в лучшую сторону.</p>
           <p>В возрасте 3 лет Арсений впервые проявил лидерские качества, отказавшись спать в тихий час. За это ему было присвоено звание «Почётный нарушитель режима».</p>
           <p>К 7 годам он уже имел богатый опыт общения со взрослыми, преимущественно в формате «Арсений, блядь, ну сколько можно?».</p>
@@ -74,50 +81,35 @@
             <li>Кавалером ордена «Ну ты и кадр»</li>
           </ul>
           <p>Впереди у Арсения большие перспективы. По предварительным прогнозам, он может стать первым человеком, который за 18 лет получил столько званий и ни одного полезного навыка.</p>
-          
           <div class="quote">
             <p>18 лет — это не возраст. Это срок, который человечество каким-то образом выдержало вместе с Арсением.</p>
             <cite>— Ivan Воздух</cite>
           </div>
-
-          <button class="glass-btn large" id="to-timer-btn">
-            <span>Дальше</span>
-          </button>
+          <button class="glass-btn large story-next" id="to-timer-btn"><span>Дальше</span><span class="btn-arrow">↗</span></button>
         </div>
       </div>
+      <div class="story-bottom-fade" aria-hidden="true"></div>
     </section>
 
-    <!-- 5. Timer -->
     <section id="screen-timer" class="screen">
       <div class="timer-container">
+        <span class="eyebrow">ОБРАТНЫЙ ОТСЧЁТ</span>
         <p class="timer-label">До важной даты осталось</p>
         <div class="timer" id="timer">
-          <div class="time-block">
-            <span class="time-value" id="days">00</span>
-            <span class="time-unit">дней</span>
-          </div>
-          <div class="time-separator">:</div>
-          <div class="time-block">
-            <span class="time-value" id="hours">00</span>
-            <span class="time-unit">часов</span>
-          </div>
-          <div class="time-separator">:</div>
-          <div class="time-block">
-            <span class="time-value" id="minutes">00</span>
-            <span class="time-unit">минут</span>
-          </div>
-          <div class="time-separator">:</div>
-          <div class="time-block">
-            <span class="time-value" id="seconds">00</span>
-            <span class="time-unit">секунд</span>
-          </div>
+          <div class="time-block"><span class="time-value" id="days">00</span><span class="time-unit">дней</span></div>
+          <span class="time-separator">:</span>
+          <div class="time-block"><span class="time-value" id="hours">00</span><span class="time-unit">часов</span></div>
+          <span class="time-separator">:</span>
+          <div class="time-block"><span class="time-value" id="minutes">00</span><span class="time-unit">минут</span></div>
+          <span class="time-separator">:</span>
+          <div class="time-block"><span class="time-value" id="seconds">00</span><span class="time-unit">секунд</span></div>
         </div>
         <p class="timer-date">25 декабря 2026 · 00:00</p>
         <p class="user-greeting" id="user-greeting"></p>
+        <span class="timer-footnote">СОБЫТИЕ НЕИЗБЕЖНО</span>
       </div>
     </section>
-
-  </div>
+  </main>
 
   <script src="script.js"></script>
 </body>
