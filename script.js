@@ -1,6 +1,14 @@
 (() => {
   'use strict';
   const TARGET_DATE = new Date(2026, 11, 25, 0, 0, 0);
+  const STORAGE_PREFIX = 'arseny_bday_profile_v2';
+  const NICKNAMES = [
+    'Держатель курток','Начальник видеокамеры','Заместитель рядного',
+    'Ответственный за пакеты','Смотритель пустых тарелок','Главный по розеткам',
+    'Директор по случайным тостам','Хранитель чужих телефонов','Старший по открыванию окон',
+    'Комиссар по потерянным носкам','Начальник отдела странных вопросов','Заместитель по танцам',
+    'Куратор праздничного хаоса','Инспектор по салатам','Почётный вызыватель такси'
+  ];
   const INTRO_TEXTS = [
     { text: 'ИВАН ВОЗДУХ\nпредставляет', delay: 3000, brand: true },
     { text: 'Подготовка к 25 декабря\nофициально начинается.', delay: 3300 },
@@ -23,42 +31,147 @@
   ];
   const REACTIONS = ['Ответ принят. Комиссия делает вид, что удивлена.','Очень достойная версия событий.','Записано в официальный архив сомнительных решений.','На этом моменте инопланетяне бы уже улетели.'];
   const $ = id => document.getElementById(id);
-  const screens = { intro:$('screen-intro'), auth:$('screen-auth'), quiz:$('screen-quiz'), continue:$('screen-continue'), story:$('screen-story'), timer:$('screen-timer'), rules:$('screen-rules') };
+  const screens = {
+    intro:$('screen-intro'), auth:$('screen-auth'), quizIntro:$('screen-quiz-intro'),
+    quiz:$('screen-quiz'), continue:$('screen-continue'), storyIntro:$('screen-story-intro'),
+    story:$('screen-story'), timer:$('screen-timer'), rules:$('screen-rules'), pass:$('screen-pass')
+  };
   const introText=$('intro-text'), introBurst=$('intro-burst'), questionText=$('question-text'), answerInput=$('answer-input'), nextButton=$('auth-next-btn');
-  const progressDots=[...document.querySelectorAll('#screen-auth .progress-dot')], storyWrapper=$('story-wrapper'), toStoryButton=$('to-story-btn'), toTimerButton=$('to-timer-btn');
-  const timerBackButton=$('timer-back-btn'), timerRestartButton=$('timer-restart-btn'), revealBlocks=[...document.querySelectorAll('.story-reveal-block')];
-  let currentIntro=0,currentQuestion=0,currentQuiz=0,selectedQuiz=-1,answers={},introTimer=null,questionTimer=null,timerInterval=null,lastHapticAt=0,storyOpenIndex=0;
+  const progressDots=[...document.querySelectorAll('#screen-auth .progress-dot')], storyWrapper=$('story-wrapper'), toTimerButton=$('to-timer-btn');
+  const timerBackButton=$('timer-back-btn'), revealBlocks=[...document.querySelectorAll('.story-reveal-block')];
+  let currentIntro=0,currentQuestion=0,currentQuiz=0,selectedQuiz=-1,answers={},profile=null,introTimer=null,questionTimer=null,timerInterval=null,lastHapticAt=0,storyOpenIndex=0;
   const tg=window.Telegram?.WebApp;
-  function haptic(type='light'){const now=Date.now();if(now-lastHapticAt<55)return;lastHapticAt=now;try{if(tg?.HapticFeedback){if(type==='success')tg.HapticFeedback.notificationOccurred('success');else if(type==='error')tg.HapticFeedback.notificationOccurred('error');else tg.HapticFeedback.impactOccurred(type);}else if(navigator.vibrate)navigator.vibrate(type==='success'?[14,45,22]:8);}catch(_){}}
-  function launchStarBurst(){introBurst.replaceChildren();introBurst.classList.add('star-burst');for(let i=0;i<58;i++){const star=document.createElement('span'),angle=Math.PI*2*i/58+(Math.random()-.5)*.24,distance=100+Math.random()*240;star.className='burst-star';star.style.setProperty('--dx',`${Math.cos(angle)*distance}px`);star.style.setProperty('--dy',`${Math.sin(angle)*distance}px`);star.style.setProperty('--delay',`${Math.random()*260}ms`);star.style.setProperty('--size',`${2+Math.random()*3}px`);introBurst.appendChild(star);}setTimeout(()=>{introBurst.classList.remove('star-burst');introBurst.replaceChildren();},1900);}
+  function storageKey(){
+    const telegramId=tg?.initDataUnsafe?.user?.id;
+    return `${STORAGE_PREFIX}_${telegramId ? String(telegramId) : 'browser'}`;
+  }
+  function loadProfile(){try{return JSON.parse(localStorage.getItem(storageKey())||'null');}catch(_){return null;}}
+  function saveProfile(){try{localStorage.setItem(storageKey(),JSON.stringify(profile));}catch(_){/* storage may be unavailable in private mode */}}
+  function createProfile(){
+    const nickname=NICKNAMES[Math.floor(Math.random()*NICKNAMES.length)];
+    let number;
+    const usedNumbers = new Set();
+    try {
+      for (let i=0; i<localStorage.length; i++) {
+        const key=localStorage.key(i);
+        if(key && key.startsWith(STORAGE_PREFIX+'_')) {
+          const saved=JSON.parse(localStorage.getItem(key)||'null');
+          if(saved?.number) usedNumbers.add(String(saved.number));
+        }
+      }
+    } catch(_) {}
+    do { number=String(Math.floor(1000000+Math.random()*9000000)); } while(usedNumbers.has(number));
+    profile={name:answers.name?.trim()||'Гость',nickname,number,answers,createdAt:Date.now()};
+    saveProfile();
+  }
+  function haptic(type='light'){
+    const now=Date.now();if(now-lastHapticAt<55)return;lastHapticAt=now;
+    try{if(tg?.HapticFeedback){if(type==='success')tg.HapticFeedback.notificationOccurred('success');else if(type==='error')tg.HapticFeedback.notificationOccurred('error');else tg.HapticFeedback.impactOccurred(type);}else if(navigator.vibrate)navigator.vibrate(type==='success'?[14,45,22]:8);}catch(_){}
+  }
+  function launchStarBurst(){
+    introBurst.replaceChildren();introBurst.classList.add('star-burst');
+    for(let i=0;i<58;i++){const star=document.createElement('span'),angle=Math.PI*2*i/58+(Math.random()-.5)*.24,distance=100+Math.random()*240;star.className='burst-star';star.style.setProperty('--dx',`${Math.cos(angle)*distance}px`);star.style.setProperty('--dy',`${Math.sin(angle)*distance}px`);star.style.setProperty('--delay',`${Math.random()*260}ms`);star.style.setProperty('--size',`${2+Math.random()*3}px`);introBurst.appendChild(star);}
+    setTimeout(()=>{introBurst.classList.remove('star-burst');introBurst.replaceChildren();},1900);
+  }
   function clearTimer(id){if(id!==null)clearTimeout(id);}
-  function showScreen(name){Object.entries(screens).forEach(([key,el])=>{el.classList.toggle('active',key===name);el.setAttribute('aria-hidden',key===name?'false':'true');});if(name!=='timer'&&timerInterval!==null){clearInterval(timerInterval);timerInterval=null;}syncTelegramBackButton();}
+  function showScreen(name){
+    Object.entries(screens).forEach(([key,el])=>{el.classList.toggle('active',key===name);el.setAttribute('aria-hidden',key===name?'false':'true');});
+    if(name!=='timer'&&timerInterval!==null){clearInterval(timerInterval);timerInterval=null;}
+    syncTelegramBackButton();
+  }
   function startIntro(){clearTimer(introTimer);clearTimer(questionTimer);showScreen('intro');currentIntro=0;showNextIntroText();}
-  function showNextIntroText(){clearTimer(introTimer);if(currentIntro>=INTRO_TEXTS.length){introText.classList.remove('visible');introTimer=setTimeout(startAuth,1250);return;}const item=INTRO_TEXTS[currentIntro];introText.classList.remove('visible','grand','brand');introTimer=setTimeout(()=>{if(currentIntro===1){launchStarBurst();haptic('success');}introText.textContent=item.text;introText.classList.toggle('brand',!!item.brand);introText.classList.toggle('grand',!!item.grand);requestAnimationFrame(()=>introText.classList.add('visible'));introTimer=setTimeout(()=>{introText.classList.remove('visible');introTimer=setTimeout(()=>{currentIntro++;showNextIntroText();},1050);},item.delay);},650);}
+  function showNextIntroText(){
+    clearTimer(introTimer);
+    if(currentIntro>=INTRO_TEXTS.length){introText.classList.remove('visible');introTimer=setTimeout(startAuth,1250);return;}
+    const item=INTRO_TEXTS[currentIntro];introText.classList.remove('visible','grand','brand');
+    introTimer=setTimeout(()=>{if(currentIntro===1){launchStarBurst();haptic('success');}introText.textContent=item.text;introText.classList.toggle('brand',!!item.brand);introText.classList.toggle('grand',!!item.grand);requestAnimationFrame(()=>introText.classList.add('visible'));introTimer=setTimeout(()=>{introText.classList.remove('visible');introTimer=setTimeout(()=>{currentIntro++;showNextIntroText();},1050);},item.delay);},650);
+  }
   function startAuth(){showScreen('auth');currentQuestion=0;answers={};answerInput.value='';showQuestion();}
-  function showQuestion(){clearTimer(questionTimer);const q=QUESTIONS[currentQuestion];questionText.classList.remove('visible');nextButton.classList.remove('visible');nextButton.disabled=true;answerInput.disabled=true;questionTimer=setTimeout(()=>{questionText.textContent=q.text;answerInput.placeholder=q.placeholder;answerInput.value='';answerInput.disabled=false;progressDots.forEach((d,i)=>{d.classList.toggle('done',i<currentQuestion);d.classList.toggle('active',i===currentQuestion);});$('auth-step').textContent=`ВОПРОС ${currentQuestion+1} ИЗ ${QUESTIONS.length}`;requestAnimationFrame(()=>questionText.classList.add('visible'));questionTimer=setTimeout(()=>nextButton.classList.add('visible'),650);},550);}
+  function showQuestion(){
+    clearTimer(questionTimer);const q=QUESTIONS[currentQuestion];questionText.classList.remove('visible');nextButton.classList.remove('visible');nextButton.disabled=true;answerInput.disabled=true;
+    questionTimer=setTimeout(()=>{questionText.textContent=q.text;answerInput.placeholder=q.placeholder;answerInput.value='';answerInput.disabled=false;progressDots.forEach((d,i)=>{d.classList.toggle('done',i<currentQuestion);d.classList.toggle('active',i===currentQuestion);});$('auth-step').textContent=`ВОПРОС ${currentQuestion+1} ИЗ ${QUESTIONS.length}`;requestAnimationFrame(()=>questionText.classList.add('visible'));questionTimer=setTimeout(()=>nextButton.classList.add('visible'),650);},550);
+  }
   answerInput.addEventListener('input',()=>{nextButton.disabled=!answerInput.value.trim();});
   answerInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!nextButton.disabled)submitAnswer();}});
   nextButton.addEventListener('click',submitAnswer);
-  function submitAnswer(){const val=answerInput.value.trim();if(!val){haptic('error');answerInput.focus({preventScroll:true});return;}answers[QUESTIONS[currentQuestion].key]=val;haptic('light');currentQuestion++;if(currentQuestion<QUESTIONS.length)showQuestion();else{haptic('success');startQuiz();}}
+  function submitAnswer(){
+    const val=answerInput.value.trim();if(!val){haptic('error');answerInput.focus({preventScroll:true});return;}
+    answers[QUESTIONS[currentQuestion].key]=val;haptic('light');currentQuestion++;
+    if(currentQuestion<QUESTIONS.length)showQuestion();else{showScreen('quizIntro');}
+  }
+  $('start-quiz-btn').addEventListener('click',()=>{haptic('light');startQuiz();});
   function startQuiz(){showScreen('quiz');currentQuiz=0;renderQuiz();}
-  function renderQuiz(){selectedQuiz=-1;$('quiz-question').textContent=QUIZ[currentQuiz].q;$('quiz-step').textContent=`ВОПРОС ${currentQuiz+1} ИЗ ${QUIZ.length}`;$('quiz-reaction').textContent='';$('quiz-reaction').classList.remove('visible');$('quiz-next-btn').disabled=true;$('quiz-next-btn').classList.remove('visible');[...$('quiz-progress').children].forEach((d,i)=>{d.classList.toggle('done',i<currentQuiz);d.classList.toggle('active',i===currentQuiz);});const area=$('quiz-options');area.replaceChildren();QUIZ[currentQuiz].a.forEach((answer,i)=>{const b=document.createElement('button');b.type='button';b.className='quiz-option';b.textContent=answer;b.addEventListener('click',()=>{if(selectedQuiz!==-1)return;selectedQuiz=i;b.classList.add('selected');[...area.children].forEach(x=>x.disabled=true);$('quiz-reaction').textContent=REACTIONS[currentQuiz];$('quiz-reaction').classList.add('visible');$('quiz-next-btn').disabled=false;$('quiz-next-btn').classList.add('visible');haptic('light');});area.appendChild(b);});}
-  $('quiz-next-btn').addEventListener('click',()=>{haptic('light');currentQuiz++;if(currentQuiz<QUIZ.length)renderQuiz();else startContinue();});
-  function startContinue(){showScreen('continue');const soft=document.querySelector('.soft-text');soft.classList.remove('visible');toStoryButton.classList.remove('visible');setTimeout(()=>{soft.textContent='Регистрация завершена.\\nДопуск предварительно одобрен.';soft.classList.add('visible');setTimeout(()=>toStoryButton.classList.add('visible'),900);},600);}
-  toStoryButton.addEventListener('click',()=>{haptic('light');startStory();});
+  function renderQuiz(){
+    selectedQuiz=-1;$('quiz-question').textContent=QUIZ[currentQuiz].q;$('quiz-step').textContent=`ВОПРОС ${currentQuiz+1} ИЗ ${QUIZ.length}`;
+    $('quiz-reaction').textContent='';$('quiz-reaction').classList.remove('visible');$('quiz-next-btn').disabled=true;$('quiz-next-btn').classList.remove('visible');
+    [...$('quiz-progress').children].forEach((d,i)=>{d.classList.toggle('done',i<currentQuiz);d.classList.toggle('active',i===currentQuiz);});
+    const area=$('quiz-options');area.replaceChildren();
+    QUIZ[currentQuiz].a.forEach(answer=>{
+      const b=document.createElement('button');b.type='button';b.className='quiz-option';b.textContent=answer;
+      b.addEventListener('click',()=>{if(selectedQuiz!==-1)return;selectedQuiz=1;b.classList.add('selected');[...area.children].forEach(x=>x.disabled=true);$('quiz-reaction').textContent=REACTIONS[currentQuiz];$('quiz-reaction').classList.add('visible');$('quiz-next-btn').disabled=false;$('quiz-next-btn').classList.add('visible');haptic('light');});
+      area.appendChild(b);
+    });
+  }
+  $('quiz-next-btn').addEventListener('click',()=>{
+    haptic('light');currentQuiz++;
+    if(currentQuiz<QUIZ.length)renderQuiz();
+    else{createProfile();showScreen('storyIntro');}
+  });
+  $('open-story-btn').addEventListener('click',()=>{haptic('light');startStory();});
   $('rules-open-btn').addEventListener('click',()=>{haptic('light');showScreen('rules');});
-  $('rules-back-btn').addEventListener('click',()=>{haptic('light');showScreen('continue');});
-  function startStory(){showScreen('story');storyWrapper.scrollTop=0;storyOpenIndex=0;revealBlocks.forEach((b,i)=>{b.classList.toggle('revealed',i===0);b.classList.remove('open');});requestAnimationFrame(()=>revealBlocks[0]?.classList.add('open'));$('story-reveal-btn').style.display='flex';toTimerButton.classList.remove('visible');}
-  $('story-reveal-btn').addEventListener('click',()=>{haptic('light');storyOpenIndex++;if(storyOpenIndex<revealBlocks.length){const block=revealBlocks[storyOpenIndex];block.classList.add('revealed');requestAnimationFrame(()=>requestAnimationFrame(()=>block.classList.add('open')));setTimeout(()=>block.scrollIntoView({behavior:'smooth',block:'center'}),700);}if(storyOpenIndex>=revealBlocks.length){$('story-reveal-btn').style.display='none';toTimerButton.classList.add('visible');setTimeout(()=>toTimerButton.scrollIntoView({behavior:'smooth',block:'center'}),500);}});
+  $('rules-continue-btn').addEventListener('click',()=>{haptic('success');renderPass();showScreen('pass');});
+  $('timer-rules-btn').addEventListener('click',()=>{haptic('light');showScreen('rules');});
+  $('timer-pass-btn').addEventListener('click',()=>{haptic('light');renderPass();showScreen('pass');});
+  $('pass-back-btn').addEventListener('click',()=>{haptic('light');startTimer();});
+  function renderPass(){
+    if(!profile){profile=loadProfile();}
+    if(!profile){profile={name:'Гость',nickname:'Допущен условно',number:'0000000'};}
+    $('pass-name').textContent=profile.name||'Гость';
+    $('pass-nickname').textContent=profile.nickname||'Допущен условно';
+    $('pass-number').textContent=profile.number||'0000000';
+  }
+  function startStory(){
+    showScreen('story');storyWrapper.scrollTop=0;storyOpenIndex=0;
+    revealBlocks.forEach((b,i)=>{b.classList.toggle('revealed',i===0);b.classList.remove('open');});
+    requestAnimationFrame(()=>revealBlocks[0]?.classList.add('open'));
+    $('story-reveal-btn').style.display='flex';toTimerButton.classList.remove('visible');
+  }
+  $('story-reveal-btn').addEventListener('click',()=>{
+    haptic('light');storyOpenIndex++;
+    if(storyOpenIndex<revealBlocks.length){const block=revealBlocks[storyOpenIndex];block.classList.add('revealed');requestAnimationFrame(()=>requestAnimationFrame(()=>block.classList.add('open')));setTimeout(()=>block.scrollIntoView({behavior:'smooth',block:'center'}),700);}
+    if(storyOpenIndex>=revealBlocks.length){$('story-reveal-btn').style.display='none';toTimerButton.classList.add('visible');setTimeout(()=>toTimerButton.scrollIntoView({behavior:'smooth',block:'center'}),500);}
+  });
   toTimerButton.addEventListener('click',()=>{haptic('light');startTimer();});
   timerBackButton.addEventListener('click',()=>{haptic('light');showScreen('story');toTimerButton.classList.add('visible');});
-  timerRestartButton.addEventListener('click',()=>{haptic('light');startIntro();});
-  function updateTimer(){let diff=Math.max(0,TARGET_DATE.getTime()-Date.now());[['days',86400000],['hours',3600000],['minutes',60000],['seconds',1000]].forEach(([id,size])=>{const v=Math.floor(diff/size);$(id).textContent=String(v).padStart(2,'0');diff%=size;});}
-  function startTimer(){showScreen('timer');$('user-greeting').textContent=answers.name?`Привет, ${answers.name}`:'';updateTimer();if(timerInterval!==null)clearInterval(timerInterval);timerInterval=setInterval(updateTimer,1000);}
-  function handleTelegramBack(){if(screens.timer.classList.contains('active')){showScreen('story');toTimerButton.classList.add('visible');}else if(screens.rules.classList.contains('active'))showScreen('continue');else if(screens.story.classList.contains('active'))showScreen('continue');else if(screens.continue.classList.contains('active'))showScreen('quiz');else if(screens.quiz.classList.contains('active'))startAuth();else if(screens.auth.classList.contains('active'))startIntro();else tg?.close?.();haptic('light');}
+  function updateTimer(){
+    let diff=Math.max(0,TARGET_DATE.getTime()-Date.now());
+    [['days',86400000],['hours',3600000],['minutes',60000],['seconds',1000]].forEach(([id,size])=>{const v=Math.floor(diff/size);$(id).textContent=String(v).padStart(2,'0');diff%=size;});
+  }
+  function startTimer(){
+    showScreen('timer');$('user-greeting').textContent=profile?.name?`Привет, ${profile.name}`:'';
+    updateTimer();if(timerInterval!==null)clearInterval(timerInterval);timerInterval=setInterval(updateTimer,1000);
+  }
+  function handleTelegramBack(){
+    if(screens.pass.classList.contains('active'))startTimer();
+    else if(screens.rules.classList.contains('active')){if(profile)startTimer();else showScreen('continue');}
+    else if(screens.timer.classList.contains('active'))showScreen('story');
+    else if(screens.story.classList.contains('active'))showScreen('storyIntro');
+    else if(screens.storyIntro.classList.contains('active'))showScreen('quiz');
+    else if(screens.quiz.classList.contains('active'))showScreen('quizIntro');
+    else if(screens.quizIntro.classList.contains('active'))showScreen('auth');
+    else if(screens.auth.classList.contains('active'))startIntro();
+    else tg?.close?.();
+    haptic('light');
+  }
   function syncTelegramBackButton(){if(!tg?.BackButton)return;if(screens.intro.classList.contains('active'))tg.BackButton.hide();else tg.BackButton.show();}
   function initTelegram(){if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor?.('#030305');tg.setBackgroundColor?.('#030305');tg.disableVerticalSwipes?.();tg.BackButton?.onClick(handleTelegramBack);if(tg.isVersionAtLeast?.('6.1'))tg.enableClosingConfirmation?.();}catch(_){}}
-  function init(){initTelegram();if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>document.documentElement.style.setProperty('--visual-height',`${window.visualViewport.height}px`),{passive:true});startIntro();}
+  function init(){
+    initTelegram();
+    if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>document.documentElement.style.setProperty('--visual-height',`${window.visualViewport.height}px`),{passive:true});
+    profile=loadProfile();
+    if(profile){renderPass();startTimer();}
+    else startIntro();
+  }
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&timerInterval!==null){clearInterval(timerInterval);timerInterval=null;}else if(!document.hidden&&screens.timer.classList.contains('active')&&timerInterval===null){updateTimer();timerInterval=setInterval(updateTimer,1000);}});
   init();
 })();

@@ -52,6 +52,15 @@
       </div>
     </section>
 
+    <section id="screen-quiz-intro" class="screen">
+      <div class="center-content intro-card">
+        <span class="eyebrow">ПРОВЕРКА ОСВЕДОМЛЁННОСТИ</span>
+        <h1 class="interlude-heading">Прежде чем продолжить…</h1>
+        <p class="interlude-copy">Нам необходимо выяснить, насколько хорошо вы знакомы с главным фигурантом предстоящего события. Ответы не повлияют на решение комиссии. Наверное.</p>
+        <button class="glass-btn large" id="start-quiz-btn" type="button"><span>Начать проверку</span><span class="btn-arrow">↗</span></button>
+      </div>
+    </section>
+
     <section id="screen-quiz" class="screen">
       <div class="quiz-container">
         <div class="auth-heading">
@@ -98,8 +107,8 @@
           <strong>«БЛЯ, ПРОСТО ВЕДИТЕ СЕБЯ НОРМАЛЬНО»</strong>
           <small>Хотя бы первые 15 минут.</small>
         </div>
-        <button class="glass-btn large rules-back-btn" id="rules-back-btn" type="button">
-          <span>Вернуться</span><span class="btn-arrow">↗</span>
+        <button class="glass-btn large rules-back-btn" id="rules-continue-btn" type="button">
+          <span>Продолжить</span><span class="btn-arrow">↗</span>
         </button>
       </div>
     </section>
@@ -108,7 +117,17 @@
       <div class="center-content">
         <span class="eyebrow">ГОТОВО</span>
         <p class="soft-text">Всё готово.</p>
-        <button class="glass-btn large" id="to-story-btn"><span>Продолжить</span><span class="btn-arrow">↗</span></button>\n        <button class="rules-open-btn" id="rules-open-btn" type="button">Правила вечеринки ↗</button>
+        <button class="glass-btn large" id="to-story-btn"><span>Продолжить</span><span class="btn-arrow">↗</span></button>
+        <button class="rules-open-btn" id="rules-open-btn" type="button">Правила вечеринки ↗</button>
+      </div>
+    </section>
+
+    <section id="screen-story-intro" class="screen">
+      <div class="center-content intro-card">
+        <span class="eyebrow">ДОКУМЕНТАЛЬНЫЙ РАЗДЕЛ</span>
+        <h1 class="interlude-heading">Материалы дела</h1>
+        <p class="interlude-copy">Регистрация пройдена. Проверка завершена. Теперь вам предстоит ознакомиться с краткой историей человека, из-за которого всё это затевалось.</p>
+        <button class="glass-btn large" id="open-story-btn" type="button"><span>Открыть хронику</span><span class="btn-arrow">↗</span></button>
       </div>
     </section>
 
@@ -169,12 +188,36 @@
         <p class="timer-date">25 декабря 2026 · 00:00</p>
         <p class="user-greeting" id="user-greeting"></p>
         <span class="timer-footnote">СОБЫТИЕ НЕИЗБЕЖНО</span>
+        <div class="timer-shortcuts">
+          <button class="shortcut-btn" id="timer-rules-btn" type="button"><span class="shortcut-icon">§</span><span>Правила</span></button>
+          <button class="shortcut-btn" id="timer-pass-btn" type="button"><span class="shortcut-icon">✦</span><span>Допуск</span></button>
+        </div>
         <div class="timer-actions">
           <button class="glass-btn timer-back-btn visible" id="timer-back-btn" type="button">
             <span class="btn-arrow back-arrow" aria-hidden="true">↖</span><span>Назад к поздравлению</span>
           </button>
-          <button class="timer-restart-btn" id="timer-restart-btn" type="button">Начать сначала</button>
         </div>
+      </div>
+    </section>
+
+    <section id="screen-pass" class="screen pass-screen">
+      <div class="pass-card">
+        <div class="pass-topline"><span>IVAN VOZDUKH PRESENTS</span><span>25.12.2026</span></div>
+        <div class="pass-seal">✦</div>
+        <p class="pass-kicker">ПЕРСОНАЛЬНЫЙ ДОКУМЕНТ</p>
+        <h1 class="pass-title">Допуск</h1>
+        <p class="pass-status">Приглашен точно но не 100%</p>
+        <div class="pass-divider"></div>
+        <span class="pass-label">ИМЯ</span>
+        <strong class="pass-name" id="pass-name">Гость</strong>
+        <span class="pass-label">ПЕРСОНАЛЬНОЕ ПРОЗВИЩЕ</span>
+        <strong class="pass-nickname" id="pass-nickname">Держатель курток</strong>
+        <div class="pass-number-wrap">
+          <span class="pass-label">НОМЕР ДОПУСКА</span>
+          <strong class="pass-number" id="pass-number">0000000</strong>
+        </div>
+        <p class="pass-screenshot">Сделай скриншот, скорее всего он тебе не понадобится, но все же</p>
+        <button class="glass-btn large pass-back-btn" id="pass-back-btn" type="button"><span>Вернуться к таймеру</span><span class="btn-arrow">↗</span></button>
       </div>
     </section>
   </main>

@@ -530,3 +530,29 @@ button { -webkit-tap-highlight-color: transparent; }
 .rules-final small { color:rgba(235,235,245,.42); }
 .rules-back-btn { display:flex; margin:0 auto; opacity:1; transform:none; }
 @media (max-height:700px) { .quiz-container { gap:16px; } .quiz-option { min-height:48px; padding:11px 14px; } }
+
+
+/* Interlude and personal admission pass */
+.interlude-heading { margin:20px 0 14px; font:500 clamp(2.4rem,8vw,3.8rem)/1.02 'Cormorant Garamond',serif; }
+.interlude-copy { max-width:440px; margin:0 auto 28px; color:rgba(238,238,245,.62); font-size:.98rem; line-height:1.75; }
+.intro-card { gap:16px; }
+.timer-shortcuts { display:flex; justify-content:center; gap:14px; margin:24px 0 12px; }
+.shortcut-btn { display:flex; align-items:center; gap:10px; min-width:132px; justify-content:center; padding:13px 18px; border:1px solid rgba(255,255,255,.13); border-radius:15px; background:rgba(255,255,255,.045); color:rgba(248,248,250,.84); font:600 .82rem 'Onest',sans-serif; cursor:pointer; transition:background .35s,border-color .35s,transform .35s; }
+.shortcut-btn:active { transform:scale(.97); background:rgba(255,255,255,.1); }
+.shortcut-icon { display:grid; place-items:center; width:25px; height:25px; border-radius:50%; background:rgba(255,255,255,.1); font-size:1.05rem; }
+.pass-screen { overflow-y:auto; align-items:flex-start; }
+.pass-card { width:min(460px,100%); margin:auto; padding:30px 25px 26px; border:1px solid rgba(255,255,255,.17); border-radius:25px; background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025)); box-shadow:0 25px 90px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.08); text-align:center; }
+.pass-topline { display:flex; justify-content:space-between; color:rgba(235,235,245,.4); font-size:.56rem; font-weight:800; letter-spacing:.13em; }
+.pass-seal { width:54px; height:54px; display:grid; place-items:center; margin:34px auto 16px; border:1px solid rgba(255,255,255,.25); border-radius:50%; color:#f2e7c7; font-size:1.5rem; box-shadow:0 0 35px rgba(240,220,170,.1); }
+.pass-kicker,.pass-label { color:rgba(235,235,245,.42); font-size:.61rem; font-weight:800; letter-spacing:.19em; }
+.pass-title { margin:8px 0 2px; font:500 clamp(3rem,12vw,4.2rem)/1 'Cormorant Garamond',serif; }
+.pass-status { margin:9px 0 24px; color:#e7d8b8; font:italic 1.15rem 'Cormorant Garamond',serif; }
+.pass-divider { height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.25),transparent); margin:22px 0; }
+.pass-label { display:block; margin:19px 0 7px; }
+.pass-name { display:block; font-size:1.45rem; font-weight:600; overflow-wrap:anywhere; }
+.pass-nickname { display:block; font:600 clamp(1.45rem,6vw,1.9rem) 'Cormorant Garamond',serif; color:#f0e2c5; }
+.pass-number-wrap { margin:26px 0 8px; padding:17px 10px; border:1px dashed rgba(255,255,255,.2); border-radius:14px; }
+.pass-number { display:block; margin-top:5px; font:600 2rem 'Onest',sans-serif; letter-spacing:.22em; }
+.pass-screenshot { margin:20px auto 23px; max-width:300px; color:rgba(235,235,245,.42); font-size:.68rem; line-height:1.5; }
+.pass-back-btn { display:flex; margin:0 auto; opacity:1; transform:none; }
+@media(max-height:760px){.pass-screen{align-items:flex-start}.pass-card{padding:22px 20px}.pass-seal{margin:20px auto 12px}.pass-label{margin:13px 0 6px}}
