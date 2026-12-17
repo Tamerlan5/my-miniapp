@@ -560,3 +560,98 @@ button { -webkit-tap-highlight-color: transparent; }
 
 /* Keep explicit continuation actions visible on interlude screens. */
 .center-content > .glass-btn { opacity: 1; transform: none; }
+
+/* Первое предупреждение: официальный тон с намеренно тревожным красным акцентом. */
+.disclaimer-card {
+  width: min(100%, 560px);
+  padding: clamp(25px, 6vw, 42px);
+  border: 1px solid rgba(226, 65, 75, .28);
+  border-radius: 25px;
+  background: linear-gradient(155deg, rgba(72, 22, 29, .25), rgba(255,255,255,.025) 62%), rgba(9,8,11,.82);
+  box-shadow: 0 24px 75px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.045);
+  text-align: left;
+}
+.disclaimer-stamp {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 11px;
+  border: 1.5px solid rgba(255,75,85,.78);
+  color: #ff626b;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .2em;
+  transform: rotate(-3deg);
+}
+.disclaimer-kicker {
+  margin: 27px 0 9px;
+  color: rgba(235,235,245,.4);
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .2em;
+}
+.disclaimer-title {
+  margin: 0 0 17px;
+  color: #ff5964;
+  font-size: clamp(1.9rem, 7vw, 2.65rem);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+}
+.disclaimer-copy {
+  margin: 0;
+  color: rgba(250,246,246,.9);
+  font-size: clamp(.98rem, 3.4vw, 1.1rem);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+.disclaimer-footer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 24px;
+  color: rgba(235,235,245,.43);
+  font-size: .68rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.disclaimer-led { width: 7px; height: 7px; border-radius: 50%; background: #e94d58; box-shadow: 0 0 12px rgba(233,77,88,.7); }
+.disclaimer-btn { width: 100%; margin-top: 26px; opacity: 1; transform: none; border-color: rgba(255,255,255,.17); }
+.disclaimer-btn:active { transform: scale(.985); }
+
+/* Регистрация оформлена как аккуратная анкета личного дела. */
+#screen-auth { overflow-y: auto; overscroll-behavior: contain; }
+.auth-container { width: min(100%, 500px); gap: clamp(17px, 3.2vh, 27px); }
+.auth-topline { align-items: center; padding: 0 3px; }
+.auth-heading { gap: 6px; }
+.auth-title { color: rgba(246,246,250,.84); font-size: .7rem; letter-spacing: .22em; }
+.auth-step { color: rgba(235,235,245,.48); font-size: .61rem; letter-spacing: .13em; }
+.auth-progress { gap: 7px; padding: 9px 11px; border: 1px solid rgba(255,255,255,.08); border-radius: 30px; background: rgba(255,255,255,.035); }
+.progress-dot { width: 6px; height: 6px; }
+.auth-document-mark { display:flex; justify-content:space-between; gap:12px; padding: 0 4px; color:rgba(235,235,245,.32); font-size:.58rem; font-weight:700; letter-spacing:.18em; }
+.question-wrapper { position:relative; padding: clamp(25px, 6vw, 35px); border-radius:22px; background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.022)); border-color:rgba(255,255,255,.13); box-shadow:0 20px 55px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.055); }
+.question-index { margin-bottom:18px; color:rgba(220,225,245,.36); font-size:.65rem; font-weight:700; letter-spacing:.2em; font-variant-numeric:tabular-nums; }
+.question { min-height:2.2em; margin:0 0 25px; text-align:left; font-size:clamp(1.85rem,6.2vw,2.45rem); line-height:1.16; }
+.input-shell { border-radius:13px; background:rgba(4,5,9,.48); border-color:rgba(255,255,255,.15); }
+.glass-input { min-height:61px; padding:17px 18px; text-align:left; font-size:16px; }
+.auth-input-note { display:flex; justify-content:space-between; gap:10px; padding:12px 2px 0; color:rgba(235,235,245,.35); font-size:.62rem; line-height:1.4; }
+.auth-input-note span:last-child { white-space:nowrap; letter-spacing:.1em; font-size:.55rem; }
+.primary-btn { width:min(100%, 250px); min-height:58px; border-radius:14px; background:linear-gradient(115deg, rgba(255,255,255,.13), rgba(255,255,255,.065)); }
+.primary-btn:disabled { opacity:.32; }
+@media (max-width:420px) {
+  .auth-container { gap:18px; }
+  .question-wrapper { padding:24px 20px; }
+  .question { min-height:2.5em; margin-bottom:22px; }
+  .disclaimer-card { padding:25px 22px; }
+}
+@media (max-height:650px) {
+  #screen-auth { align-items:flex-start; }
+  .auth-container { padding:14px 0; gap:15px; }
+  .question-wrapper { padding:20px; }
+  .question { min-height:0; margin-bottom:17px; }
+}
+
+/* Меньше тяжёлых эффектов и лишних композитных слоёв на мобильных устройствах. */
+.screen { will-change:auto; }
+.ambient { filter:blur(58px); }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}

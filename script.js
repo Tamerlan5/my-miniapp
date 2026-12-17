@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const TARGET_DATE = new Date(2026, 11, 25, 0, 0, 0);
+  const STORAGE_KEY = 'arseny-bday-progress-v1';
   const NICKNAMES = [
     'Держатель курток','Начальник видеокамеры','Заместитель рядового',
     'Ответственный за пакеты','Смотритель пустых тарелок','Главный по розеткам',
@@ -31,14 +32,14 @@
   const REACTIONS = ['Ответ принят. Комиссия делает вид, что удивлена.','Очень достойная версия событий.','Записано в официальный архив сомнительных решений.','На этом моменте инопланетяне бы уже улетели.'];
   const $ = id => document.getElementById(id);
   const screens = {
-    intro:$('screen-intro'), auth:$('screen-auth'), quizIntro:$('screen-quiz-intro'),
+    disclaimer:$('screen-disclaimer'), intro:$('screen-intro'), auth:$('screen-auth'), quizIntro:$('screen-quiz-intro'),
     quiz:$('screen-quiz'), continue:$('screen-continue'), storyIntro:$('screen-story-intro'),
     story:$('screen-story'), timer:$('screen-timer'), rules:$('screen-rules'), pass:$('screen-pass')
   };
   const introText=$('intro-text'), introBurst=$('intro-burst'), questionText=$('question-text'), answerInput=$('answer-input'), nextButton=$('auth-next-btn');
   const progressDots=[...document.querySelectorAll('#screen-auth .progress-dot')], storyWrapper=$('story-wrapper'), toTimerButton=$('to-timer-btn');
   const timerBackButton=$('timer-back-btn'), revealBlocks=[...document.querySelectorAll('.story-reveal-block')];
-  let currentIntro=0,currentQuestion=0,currentQuiz=0,selectedQuiz=-1,answers={},profile=null,introTimer=null,questionTimer=null,timerInterval=null,lastHapticAt=0,storyOpenIndex=0,rulesReturn='pass';
+  let currentIntro=0,currentQuestion=0,currentQuiz=0,selectedQuiz=-1,answers={},profile=null,introTimer=null,questionTimer=null,timerInterval=null,lastHapticAt=0,storyOpenIndex=0,rulesReturn='pass',draftAnswer='',restoring=false;
   const tg=window.Telegram?.WebApp;
   function createProfile(){
     const nickname=NICKNAMES[Math.floor(Math.random()*NICKNAMES.length)];
@@ -51,16 +52,27 @@
   }
   function launchStarBurst(){
     introBurst.replaceChildren();introBurst.classList.add('star-burst');
-    for(let i=0;i<58;i++){const star=document.createElement('span'),angle=Math.PI*2*i/58+(Math.random()-.5)*.24,distance=100+Math.random()*240;star.className='burst-star';star.style.setProperty('--dx',`${Math.cos(angle)*distance}px`);star.style.setProperty('--dy',`${Math.sin(angle)*distance}px`);star.style.setProperty('--delay',`${Math.random()*260}ms`);star.style.setProperty('--size',`${2+Math.random()*3}px`);introBurst.appendChild(star);}
+    for(let i=0;i<36;i++){const star=document.createElement('span'),angle=Math.PI*2*i/36+(Math.random()-.5)*.24,distance=100+Math.random()*240;star.className='burst-star';star.style.setProperty('--dx',`${Math.cos(angle)*distance}px`);star.style.setProperty('--dy',`${Math.sin(angle)*distance}px`);star.style.setProperty('--delay',`${Math.random()*260}ms`);star.style.setProperty('--size',`${2+Math.random()*3}px`);introBurst.appendChild(star);}
     setTimeout(()=>{introBurst.classList.remove('star-burst');introBurst.replaceChildren();},1900);
   }
   function clearTimer(id){if(id!==null)clearTimeout(id);}
+  function saveState(){
+    if(restoring)return;
+    try{
+      const active=Object.keys(screens).find(key=>screens[key].classList.contains('active'))||'disclaimer';
+      const state={version:1,screen:active,currentQuestion,currentQuiz,answers,profile,draftAnswer,storyOpenIndex,rulesReturn,updatedAt:Date.now()};
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+    }catch(_){}
+  }
   function showScreen(name){
     Object.entries(screens).forEach(([key,el])=>{el.classList.toggle('active',key===name);el.setAttribute('aria-hidden',key===name?'false':'true');});
     if(name!=='timer'&&timerInterval!==null){clearInterval(timerInterval);timerInterval=null;}
     syncTelegramBackButton();
+    saveState();
   }
+  function startDisclaimer(){clearTimer(introTimer);clearTimer(questionTimer);showScreen('disclaimer');}
   function startIntro(){clearTimer(introTimer);clearTimer(questionTimer);showScreen('intro');currentIntro=0;showNextIntroText();}
+  $('disclaimer-continue-btn').addEventListener('click',()=>{haptic('light');startIntro();});
   function showNextIntroText(){
     clearTimer(introTimer);
     if(currentIntro>=INTRO_TEXTS.length){introText.classList.remove('visible');introTimer=setTimeout(startAuth,1250);return;}
@@ -70,14 +82,14 @@
   function startAuth(){showScreen('auth');currentQuestion=0;answers={};answerInput.value='';showQuestion();}
   function showQuestion(){
     clearTimer(questionTimer);const q=QUESTIONS[currentQuestion];questionText.classList.remove('visible');nextButton.classList.remove('visible');nextButton.disabled=true;answerInput.disabled=true;
-    questionTimer=setTimeout(()=>{questionText.textContent=q.text;answerInput.placeholder=q.placeholder;answerInput.value='';answerInput.disabled=false;progressDots.forEach((d,i)=>{d.classList.toggle('done',i<currentQuestion);d.classList.toggle('active',i===currentQuestion);});$('auth-step').textContent=`ВОПРОС ${currentQuestion+1} ИЗ ${QUESTIONS.length}`;requestAnimationFrame(()=>questionText.classList.add('visible'));questionTimer=setTimeout(()=>nextButton.classList.add('visible'),650);},550);
+    questionTimer=setTimeout(()=>{questionText.textContent=q.text;answerInput.placeholder=q.placeholder;answerInput.value='';answerInput.disabled=false;progressDots.forEach((d,i)=>{d.classList.toggle('done',i<currentQuestion);d.classList.toggle('active',i===currentQuestion);});$('auth-step').textContent=`ВОПРОС ${currentQuestion+1} ИЗ ${QUESTIONS.length}`;$('question-index').textContent=`${String(currentQuestion+1).padStart(2,'0')} / ${String(QUESTIONS.length).padStart(2,'0')}`;requestAnimationFrame(()=>questionText.classList.add('visible'));questionTimer=setTimeout(()=>nextButton.classList.add('visible'),650);},550);
   }
-  answerInput.addEventListener('input',()=>{nextButton.disabled=!answerInput.value.trim();});
+  answerInput.addEventListener('input',()=>{draftAnswer=answerInput.value;nextButton.disabled=!answerInput.value.trim();saveState();});
   answerInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!nextButton.disabled)submitAnswer();}});
   nextButton.addEventListener('click',submitAnswer);
   function submitAnswer(){
     const val=answerInput.value.trim();if(!val){haptic('error');answerInput.focus({preventScroll:true});return;}
-    answers[QUESTIONS[currentQuestion].key]=val;haptic('light');currentQuestion++;
+    answers[QUESTIONS[currentQuestion].key]=val;draftAnswer='';haptic('light');currentQuestion++;saveState();
     if(currentQuestion<QUESTIONS.length)showQuestion();else{showScreen('quizIntro');}
   }
   $('start-quiz-btn').addEventListener('click',()=>{haptic('light');startQuiz();});
@@ -89,12 +101,12 @@
     const area=$('quiz-options');area.replaceChildren();
     QUIZ[currentQuiz].a.forEach(answer=>{
       const b=document.createElement('button');b.type='button';b.className='quiz-option';b.textContent=answer;
-      b.addEventListener('click',()=>{if(selectedQuiz!==-1)return;selectedQuiz=1;b.classList.add('selected');[...area.children].forEach(x=>x.disabled=true);$('quiz-reaction').textContent=REACTIONS[currentQuiz];$('quiz-reaction').classList.add('visible');$('quiz-next-btn').disabled=false;$('quiz-next-btn').classList.add('visible');haptic('light');});
+      b.addEventListener('click',()=>{if(selectedQuiz!==-1)return;selectedQuiz=1;b.classList.add('selected');[...area.children].forEach(x=>x.disabled=true);$('quiz-reaction').textContent=REACTIONS[currentQuiz];$('quiz-reaction').classList.add('visible');$('quiz-next-btn').disabled=false;$('quiz-next-btn').classList.add('visible');haptic('light');saveState();});
       area.appendChild(b);
     });
   }
   $('quiz-next-btn').addEventListener('click',()=>{
-    haptic('light');currentQuiz++;
+    haptic('light');currentQuiz++;saveState();
     if(currentQuiz<QUIZ.length)renderQuiz();
     else{createProfile();showScreen('storyIntro');}
   });
@@ -116,7 +128,7 @@
     $('pass-number').textContent=profile.number||'0000000';
   }
   function startStory(){
-    showScreen('story');storyWrapper.scrollTop=0;storyOpenIndex=0;
+    showScreen('story');storyWrapper.scrollTop=0;storyOpenIndex=0;saveState();
     revealBlocks.forEach((b,i)=>{b.classList.toggle('revealed',i===0);b.classList.remove('open');});
     requestAnimationFrame(()=>revealBlocks[0]?.classList.add('open'));
     $('story-reveal-btn').style.display='flex';toTimerButton.classList.remove('visible');
@@ -124,6 +136,7 @@
   $('story-reveal-btn').addEventListener('click',()=>{
     haptic('light');storyOpenIndex++;
     if(storyOpenIndex<revealBlocks.length){const block=revealBlocks[storyOpenIndex];block.classList.add('revealed');requestAnimationFrame(()=>requestAnimationFrame(()=>block.classList.add('open')));setTimeout(()=>block.scrollIntoView({behavior:'smooth',block:'center'}),700);}
+    saveState();
     if(storyOpenIndex>=revealBlocks.length){$('story-reveal-btn').style.display='none';toTimerButton.classList.add('visible');setTimeout(()=>toTimerButton.scrollIntoView({behavior:'smooth',block:'center'}),500);}
   });
   toTimerButton.addEventListener('click',()=>{haptic('light');rulesReturn='story';showScreen('rules');});
@@ -145,15 +158,49 @@
     else if(screens.quiz.classList.contains('active'))showScreen('quizIntro');
     else if(screens.quizIntro.classList.contains('active'))showScreen('auth');
     else if(screens.auth.classList.contains('active'))startIntro();
+    else if(screens.intro.classList.contains('active'))startDisclaimer();
+    else if(screens.disclaimer.classList.contains('active'))tg?.close?.();
     else tg?.close?.();
     haptic('light');
   }
-  function syncTelegramBackButton(){if(!tg?.BackButton)return;if(screens.intro.classList.contains('active'))tg.BackButton.hide();else tg.BackButton.show();}
+  function syncTelegramBackButton(){if(!tg?.BackButton)return;if(screens.disclaimer.classList.contains('active'))tg.BackButton.hide();else tg.BackButton.show();}
   function initTelegram(){if(!tg)return;try{tg.ready();tg.expand();tg.setHeaderColor?.('#030305');tg.setBackgroundColor?.('#030305');tg.disableVerticalSwipes?.();tg.BackButton?.onClick(handleTelegramBack);if(tg.isVersionAtLeast?.('6.1'))tg.enableClosingConfirmation?.();}catch(_){}}
+  function restoreSavedState(){
+    let state=null;
+    try{state=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');}catch(_){}
+    if(!state||state.version!==1)return false;
+    restoring=true;
+    answers=state.answers&&typeof state.answers==='object'?state.answers:{};
+    profile=state.profile&&typeof state.profile==='object'?state.profile:null;
+    currentQuestion=Math.max(0,Math.min(QUESTIONS.length-1,Number(state.currentQuestion)||0));
+    currentQuiz=Math.max(0,Math.min(QUIZ.length-1,Number(state.currentQuiz)||0));
+    draftAnswer=typeof state.draftAnswer==='string'?state.draftAnswer:'';
+    storyOpenIndex=Math.max(0,Math.min(revealBlocks.length,Number(state.storyOpenIndex)||0));
+    rulesReturn=['timer','story','continue','pass'].includes(state.rulesReturn)?state.rulesReturn:'pass';
+    const screen=state.screen;
+    if(screen==='auth'){
+      showScreen('auth');showQuestion();
+      questionTimer=setTimeout(()=>{answerInput.value=draftAnswer;nextButton.disabled=!draftAnswer.trim();},580);
+    }else if(screen==='quizIntro')showScreen('quizIntro');
+    else if(screen==='quiz'){showScreen('quiz');renderQuiz();}
+    else if(screen==='storyIntro')showScreen('storyIntro');
+    else if(screen==='continue')showScreen('continue');
+    else if(screen==='story'){
+      showScreen('story');storyWrapper.scrollTop=0;
+      revealBlocks.forEach((b,i)=>{b.classList.toggle('revealed',i<=storyOpenIndex);b.classList.remove('open');});
+      if(storyOpenIndex>0)requestAnimationFrame(()=>revealBlocks[storyOpenIndex-1]?.classList.add('open'));
+      $('story-reveal-btn').style.display=storyOpenIndex>=revealBlocks.length?'none':'flex';
+      toTimerButton.classList.toggle('visible',storyOpenIndex>=revealBlocks.length);
+    }else if(screen==='rules')showScreen('rules');
+    else if(screen==='timer')startTimer();
+    else if(screen==='pass'){renderPass();showScreen('pass');}
+    else{restoring=false;return false;}
+    restoring=false;saveState();return true;
+  }
   function init(){
     initTelegram();
     if(window.visualViewport)window.visualViewport.addEventListener('resize',()=>document.documentElement.style.setProperty('--visual-height',`${window.visualViewport.height}px`),{passive:true});
-    startIntro();
+    if(!restoreSavedState())startDisclaimer();
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&timerInterval!==null){clearInterval(timerInterval);timerInterval=null;}else if(!document.hidden&&screens.timer.classList.contains('active')&&timerInterval===null){updateTimer();timerInterval=setInterval(updateTimer,1000);}});
   init();

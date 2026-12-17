@@ -19,7 +19,20 @@
   <div class="stars stars-soft" aria-hidden="true"></div>
 
   <main id="app">
-    <section id="screen-intro" class="screen active">
+    <section id="screen-disclaimer" class="screen active" aria-labelledby="disclaimer-title">
+      <div class="disclaimer-card">
+        <div class="disclaimer-stamp" aria-hidden="true">ВНИМАНИЕ</div>
+        <p class="disclaimer-kicker">ПРЕДВАРИТЕЛЬНОЕ УВЕДОМЛЕНИЕ</p>
+        <h1 class="disclaimer-title" id="disclaimer-title">Предупреждение</h1>
+        <p class="disclaimer-copy">На тусе будут присутствовать человеки. Огромная просьба не умереть и ничего не разбить. Шепотом разговаривать бесполезно, в доме установлены радары биологического происхождения.</p>
+        <div class="disclaimer-footer"><span class="disclaimer-led"></span> Ознакомление обязательно</div>
+        <button class="glass-btn large disclaimer-btn" id="disclaimer-continue-btn" type="button">
+          <span>Я предупреждён</span><span class="btn-arrow" aria-hidden="true">↗</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="screen-intro" class="screen">
       <div class="intro-burst" id="intro-burst" aria-hidden="true"></div>
       <div class="intro-text text-glow" id="intro-text" aria-live="polite"></div>
     </section>
@@ -27,24 +40,28 @@
     <section id="screen-auth" class="screen">
       <div class="auth-container">
         <div class="auth-topline">
-          
-          <div class="auth-heading"><span class="auth-title">РЕГИСТРАЦИЯ</span><span class="auth-step" id="auth-step">ВОПРОС 1 ИЗ 4</span></div>
+          <div class="auth-heading">
+            <span class="auth-title">РЕГИСТРАЦИЯ</span>
+            <span class="auth-step" id="auth-step">ВОПРОС 1 ИЗ 4</span>
+          </div>
           <div class="auth-progress" aria-label="Прогресс анкеты">
             <span class="progress-dot active"></span><span class="progress-dot"></span>
             <span class="progress-dot"></span><span class="progress-dot"></span>
           </div>
         </div>
+        <div class="auth-document-mark"><span>ЛИЧНОЕ ДЕЛО</span><span>ФОРМА № 018</span></div>
         <div class="question-wrapper">
+          <div class="question-index" id="question-index">01 / 04</div>
           <div class="question text-glow" id="question-text"></div>
           <label class="input-shell" for="answer-input">
             <input
               type="text" id="answer-input" class="glass-input"
               placeholder="Твой ответ…" autocomplete="off" autocorrect="on"
               autocapitalize="sentences" spellcheck="true" enterkeyhint="done"
-              maxlength="180" aria-label="Ваш ответ">
+              maxlength="180" aria-label="Ваш ответ" aria-describedby="answer-hint">
             <span class="input-focus-line" aria-hidden="true"></span>
           </label>
-
+          <div class="auth-input-note" id="answer-hint"><span>Введите ответ для личного дела</span><span>ДО 180 СИМВОЛОВ</span></div>
         </div>
         <button class="glass-btn primary-btn" id="auth-next-btn" disabled>
           <span>Далее</span><span class="btn-arrow" aria-hidden="true">↗</span>
