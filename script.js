@@ -34,6 +34,8 @@
   const storyWrapper = $('story-wrapper');
   const toStoryButton = $('to-story-btn');
   const toTimerButton = $('to-timer-btn');
+  const timerBackButton = $('timer-back-btn');
+  const timerRestartButton = $('timer-restart-btn');
 
   let currentIntro = 0;
   let currentQuestion = 0;
@@ -83,6 +85,7 @@
       clearInterval(timerInterval);
       timerInterval = null;
     }
+    syncTelegramBackButton();
   }
 
   function startIntro() {
@@ -238,6 +241,20 @@
     startTimer();
   });
 
+  // Навигация с экрана таймера: назад к истории или полный перезапуск.
+  timerBackButton.addEventListener('click', () => {
+    haptic('light');
+    showScreen('story');
+    toTimerButton.classList.add('visible');
+  });
+
+  timerRestartButton.addEventListener('click', () => {
+    haptic('light');
+    clearTimer(introTimer);
+    clearTimer(questionTimer);
+    startIntro();
+  });
+
   function updateTimer() {
     let diff = Math.max(0, TARGET_DATE.getTime() - Date.now());
     const units = [
@@ -258,6 +275,36 @@
     timerInterval = setInterval(updateTimer, 1000);
   }
 
+  function handleTelegramBack() {
+    if (screens.timer.classList.contains('active')) {
+      haptic('light');
+      showScreen('story');
+      toTimerButton.classList.add('visible');
+      syncTelegramBackButton();
+    } else if (screens.story.classList.contains('active')) {
+      haptic('light');
+      showScreen('continue');
+      syncTelegramBackButton();
+    } else if (screens.continue.classList.contains('active')) {
+      haptic('light');
+      startAuth();
+      syncTelegramBackButton();
+    } else if (screens.auth.classList.contains('active')) {
+      haptic('light');
+      startIntro();
+      syncTelegramBackButton();
+    } else {
+      tg?.close?.();
+    }
+  }
+
+  function syncTelegramBackButton() {
+    if (!tg?.BackButton) return;
+    const isIntro = screens.intro.classList.contains('active');
+    if (isIntro) tg.BackButton.hide();
+    else tg.BackButton.show();
+  }
+
   function initTelegram() {
     if (!tg) return;
     try {
@@ -266,6 +313,7 @@
       tg.setHeaderColor?.('#030305');
       tg.setBackgroundColor?.('#030305');
       tg.disableVerticalSwipes?.();
+      tg.BackButton?.onClick(handleTelegramBack);
       if (tg.isVersionAtLeast?.('6.1')) tg.enableClosingConfirmation?.();
     } catch (_) { /* gracefully fall back to browser mode */ }
   }

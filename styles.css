@@ -259,3 +259,34 @@ button { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Навигация на финальном экране */
+.timer-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 13px;
+  width: min(320px, 100%);
+  margin-top: 12px;
+}
+.timer-back-btn {
+  opacity: 1;
+  transform: none;
+  width: 100%;
+  min-height: 52px;
+  gap: 12px;
+}
+.timer-back-btn .back-arrow { transform: rotate(-90deg); }
+.timer-restart-btn {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: rgba(235,235,245,.48);
+  font: inherit;
+  font-size: .82rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.timer-restart-btn:active { color: rgba(255,255,255,.9); }
