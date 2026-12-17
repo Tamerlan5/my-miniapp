@@ -12,10 +12,10 @@
   ];
 
   const QUESTIONS = [
-    { key: 'invitedBy', text: 'Так, начнём с главного.\nКто привёл тебя сюда?', placeholder: 'Имя, ник или позывной', hint: '' },
-    { key: 'knowsArseniy', text: 'Насколько хорошо ты знаешь Арсения?', placeholder: 'От «кто это?» до «к сожалению, да»', hint: '' },
-    { key: 'name', text: 'Как к тебе обращаться?', placeholder: 'Имя или легендарный псевдоним', hint: '' },
-    { key: 'reason', text: 'На каком основании ты здесь?', placeholder: 'Уважительная причина. Или убедительная.', hint: '' }
+    { key: 'invitedBy', text: 'Кто вас пригласил?', placeholder: 'Наверное Ара бля', hint: '' },
+    { key: 'knowsArseniy', text: 'Вы знаете Арсения?', placeholder: 'Ну, расскажите', hint: '' },
+    { key: 'name', text: 'Как вас зовут?', placeholder: 'Шеф или Лиза?', hint: '' },
+    { key: 'reason', text: 'Назовите одну причину, почему вы должны находиться там?', placeholder: 'Возможно потому никак что', hint: '' }
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -65,6 +65,27 @@
     } catch (_) { /* haptics are optional and device-dependent */ }
   }
 
+  function launchStarBurst() {
+    introBurst.replaceChildren();
+    introBurst.classList.add('star-burst');
+    const count = 34;
+    for (let i = 0; i < count; i += 1) {
+      const star = document.createElement('span');
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.22;
+      const distance = 90 + Math.random() * 210;
+      star.className = 'burst-star';
+      star.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
+      star.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
+      star.style.setProperty('--delay', `${Math.random() * 140}ms`);
+      star.style.setProperty('--size', `${2 + Math.random() * 3}px`);
+      introBurst.appendChild(star);
+    }
+    window.setTimeout(() => {
+      introBurst.classList.remove('star-burst');
+      introBurst.replaceChildren();
+    }, 1500);
+  }
+
   function clearTimer(id) {
     if (id !== null) window.clearTimeout(id);
   }
@@ -107,9 +128,7 @@
     introText.classList.remove('visible', 'grand', 'brand');
     introTimer = setTimeout(() => {
       if (currentIntro === 1) {
-        introBurst.classList.remove('burst');
-        void introBurst.offsetWidth;
-        introBurst.classList.add('burst');
+        launchStarBurst();
         haptic('success');
       }
       introText.textContent = item.text;

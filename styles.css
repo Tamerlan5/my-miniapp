@@ -341,3 +341,88 @@ button { -webkit-tap-highlight-color: transparent; }
 .story-heading, .soft-text, .quote p, .user-greeting {
   font-family: 'Cormorant Garamond', Georgia, serif;
 }
+
+
+/* Регистрация: ясная шапка, аккуратная карточка и центральная кнопка */
+.auth-container {
+  width: min(100%, 520px);
+  margin: 0 auto;
+  gap: clamp(28px, 5vh, 46px);
+}
+.auth-topline {
+  width: 100%;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.auth-title {
+  color: rgba(245,245,250,.72);
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .2em;
+}
+.auth-progress { margin-left: auto; }
+.question-wrapper {
+  width: 100%;
+  padding: clamp(22px, 5vw, 30px);
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
+  box-shadow: 0 22px 65px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.035);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+.question {
+  min-height: 2.4em;
+  margin: 0 0 28px;
+  text-align: center;
+}
+.input-shell {
+  display: block;
+  width: 100%;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 15px;
+  background: rgba(0,0,0,.28);
+}
+.glass-input { text-align: center; padding: 17px 15px; }
+.primary-btn {
+  align-self: center;
+  min-width: 190px;
+  justify-content: center;
+  gap: 18px;
+}
+.primary-btn .btn-arrow { transition: transform .25s ease; }
+.primary-btn:not(:disabled):hover .btn-arrow { transform: translate(3px,-2px); }
+
+/* Вместо белой вспышки — разлетающиеся маленькие звёзды */
+.intro-burst {
+  background: none !important;
+  mix-blend-mode: screen;
+  transform: none !important;
+  filter: none !important;
+}
+.intro-burst.star-burst { opacity: 1; }
+.burst-star {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: rgba(238,242,255,.95);
+  box-shadow: 0 0 7px 2px rgba(190,205,255,.5), 0 0 18px rgba(190,205,255,.35);
+  opacity: 0;
+  animation: star-flight 1.25s cubic-bezier(.12,.72,.2,1) var(--delay) both;
+}
+@keyframes star-flight {
+  0% { opacity: 0; transform: translate(-50%,-50%) scale(.25); }
+  12% { opacity: 1; }
+  72% { opacity: .8; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.45); }
+}
+@media (max-width: 380px) {
+  .question-wrapper { padding: 20px 17px; }
+  .primary-btn { min-width: 180px; }
+}
