@@ -168,12 +168,14 @@
       answerInput.placeholder = question.placeholder;
       answerInput.value = '';
       answerInput.disabled = false;
-      inputHint.textContent = question.hint || '';
+      if (inputHint) inputHint.textContent = question.hint || '';
       updateCharCount();
       progressDots.forEach((dot, index) => {
         dot.classList.toggle('done', index < currentQuestion);
         dot.classList.toggle('active', index === currentQuestion);
       });
+      const stepLabel = $('auth-step');
+      if (stepLabel) stepLabel.textContent = `ВОПРОС ${currentQuestion + 1} ИЗ ${QUESTIONS.length}`;
       requestAnimationFrame(() => questionText.classList.add('visible'));
       questionTimer = setTimeout(() => {
         nextButton.classList.add('visible');
@@ -183,7 +185,7 @@
   }
 
   function updateCharCount() {
-    charCount.textContent = `${answerInput.value.length} / 180`;
+    if (charCount) charCount.textContent = `${answerInput.value.length} / 180`;
   }
   function submitAnswer() {
     const value = answerInput.value.trim();

@@ -426,3 +426,60 @@ button { -webkit-tap-highlight-color: transparent; }
   .question-wrapper { padding: 20px 17px; }
   .primary-btn { min-width: 180px; }
 }
+
+
+/* Регистрация — дополнительная полировка */
+.auth-container { gap: clamp(22px, 4.5vh, 38px); }
+.auth-heading { display:flex; flex-direction:column; gap:7px; }
+.auth-title { font-size:.72rem; letter-spacing:.24em; }
+.auth-step { color:rgba(235,235,245,.38); font-size:.58rem; letter-spacing:.16em; font-weight:600; }
+.auth-progress { gap:6px; align-items:center; }
+.progress-dot { width:6px; height:6px; transition:transform .35s ease, background .35s ease, box-shadow .35s ease; }
+.progress-dot.active { transform:scale(1.45); box-shadow:0 0 12px rgba(220,225,255,.55); }
+.question-wrapper {
+  padding:clamp(24px,6vw,34px);
+  border-radius:26px;
+  background:radial-gradient(ellipse at 50% 0%,rgba(175,190,255,.075),transparent 65%),linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.018));
+  border-color:rgba(255,255,255,.105);
+  box-shadow:0 25px 80px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.045);
+  animation:card-arrive .7s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes card-arrive { from {opacity:0; transform:translateY(14px) scale(.985); filter:blur(5px)} to {opacity:1; transform:none; filter:blur(0)} }
+.question {
+  text-align:center;
+  min-height:2.6em;
+  margin-bottom:25px;
+  font-size:clamp(1.9rem,6vw,2.45rem);
+  line-height:1.16;
+  text-wrap:balance;
+}
+.input-shell { border-radius:16px; }
+.glass-input {
+  min-height:58px;
+  padding:17px 18px;
+  text-align:center;
+  letter-spacing:.01em;
+  caret-color:#dfe4ff;
+}
+.glass-input::placeholder { color:rgba(220,224,240,.42); transition:color .25s; }
+.input-shell:focus-within .glass-input::placeholder { color:rgba(220,224,240,.25); }
+.input-shell:focus-within { transform:translateY(-2px); box-shadow:0 12px 35px rgba(130,150,255,.09),0 0 0 1px rgba(220,225,255,.08); }
+.primary-btn {
+  align-self:center;
+  justify-content:center;
+  min-width:190px;
+  margin-top:2px;
+  box-shadow:0 12px 34px rgba(0,0,0,.22);
+  transition:transform .25s ease, opacity .3s ease, box-shadow .3s ease;
+}
+.primary-btn:not(:disabled):hover { transform:translateY(-2px); box-shadow:0 16px 38px rgba(0,0,0,.3); }
+.primary-btn:disabled { opacity:.28; cursor:not-allowed; }
+.auth-title, .auth-step { user-select:none; }
+@media (max-width:420px) {
+  .auth-container { gap:22px; }
+  .question-wrapper { padding:24px 19px; }
+  .question { min-height:3em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .question, .question-wrapper, .progress-dot, .glass-input, .primary-btn { animation:none !important; transition:none !important; }
+}
